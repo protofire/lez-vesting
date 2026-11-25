@@ -69,7 +69,7 @@ Real proofs (risc0 3.1.0, CPU proving on an Apple M2 Max, the final program, log
 
 Earlier runs of the same tests on the same machine, with other builds running at the same time, took 206 to 226 s and 290 to 383 s.
 
-On a sequencer (standalone LEZ sequencer, fees charged, dev-mode proofs; `vest e2e --local`): both variants run through the CLI.
+On a sequencer (standalone LEZ sequencer, fees charged, dev-mode proofs; `vest e2e --local`): both variants run through the CLI. The same run was also done once with dev mode off on both the client and the sequencer (`evidence/e2e-real-proofs.log`).
 
 - `vest claim --private-own` is variant 2. The beneficiary's public key signs and pays the fee. The run checks that the escrow dropped by the claimable amount, that the schedule recorded it, that the beneficiary paid exactly the fee in the receipt, and that the private balance is in the owner's wallet state and committed on chain.
 - `vest claim --private-to <npk> <vpk>` and `vest receive` are variant 1. The receiving transaction pays its fee inside the proof, out of the credit, so a credit smaller than that fee cannot be collected.

@@ -89,7 +89,6 @@ fn start_sequencer(dir: &Path, port: u16, attempt: u32) -> Result<Sequencer> {
             "--metrics-listen-address",
             "127.0.0.1:0",
         ])
-        .env("RISC0_DEV_MODE", "1")
         .stdout(log.try_clone()?)
         .stderr(log)
         .spawn()
