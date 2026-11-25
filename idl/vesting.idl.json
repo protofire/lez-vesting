@@ -1,0 +1,1283 @@
+{
+  "version": "0.1.0",
+  "name": "vesting",
+  "instructions": [
+    {
+      "name": "create",
+      "accounts": [
+        {
+          "name": "seat",
+          "writable": false,
+          "signer": true,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "doc": "The signer's own account actor under this program; state is kept, the message is forwarded to the schedule PDA."
+        },
+        {
+          "name": "schedule_per_item",
+          "writable": true,
+          "signer": false,
+          "init": true,
+          "visibility": [
+            "public"
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": "vesting/schedule/v1"
+              },
+              {
+                "kind": "account",
+                "path": "seat"
+              },
+              {
+                "kind": "arg",
+                "path": "items[].salt",
+                "encoding": "u64_le"
+              }
+            ]
+          },
+          "doc": "One schedule PDA per item; funded with item.total from the creator's native balance in the same transaction."
+        }
+      ],
+      "args": [
+        {
+          "name": "items",
+          "type": {
+            "vec": {
+              "defined": "Params"
+            }
+          }
+        }
+      ],
+      "execution": {
+        "public": true,
+        "private_owned": false
+      },
+      "variant": "Create",
+      "variant_index": 0,
+      "doc": "Creator -> own seat. Creates and funds one schedule per item (native transfer creator -> PDA, then Init to the PDA); any failure fails the whole transaction. Invalid params fail with InvalidParams.",
+      "signer_role": "creator"
+    },
+    {
+      "name": "init",
+      "accounts": [
+        {
+          "name": "schedule",
+          "writable": true,
+          "signer": false,
+          "init": true,
+          "visibility": [
+            "public"
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": "vesting/schedule/v1"
+              },
+              {
+                "kind": "sender"
+              },
+              {
+                "kind": "arg",
+                "path": "params.salt",
+                "encoding": "u64_le"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": "Params"
+          }
+        }
+      ],
+      "execution": {
+        "public": true,
+        "private_owned": false
+      },
+      "variant": "Init",
+      "variant_index": 1,
+      "doc": "Internal: seat -> fresh schedule PDA, sent with the funding transfer. The PDA must equal the (sender, salt) derivation and be empty (AlreadyExists); sender becomes creator. Emits ScheduleCreated.",
+      "internal": true,
+      "sender": "seat of the creator"
+    },
+    {
+      "name": "claim",
+      "accounts": [
+        {
+          "name": "seat",
+          "writable": false,
+          "signer": true,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "doc": "The signer's own account actor under this program; state is kept, the message is forwarded to the schedule PDA."
+        },
+        {
+          "name": "schedule",
+          "writable": true,
+          "signer": false,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "pda": {
+            "address": {
+              "kind": "arg",
+              "path": "schedule"
+            }
+          }
+        },
+        {
+          "name": "to",
+          "writable": true,
+          "signer": false,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "address": {
+            "kind": "arg",
+            "path": "to"
+          },
+          "doc": "Receives the claimed native amount (any account or private-account alias)."
+        }
+      ],
+      "args": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "now",
+          "type": "u64"
+        }
+      ],
+      "execution": {
+        "public": true,
+        "private_owned": false
+      },
+      "variant": "Claim",
+      "variant_index": 2,
+      "doc": "Beneficiary -> own seat -> schedule. Pays everything vested at 'now' to 'to'. Timed schedules are valid only in blocks with timestamp >= now. Emits Claimed.",
+      "signer_role": "beneficiary"
+    },
+    {
+      "name": "cancel",
+      "accounts": [
+        {
+          "name": "seat",
+          "writable": false,
+          "signer": true,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "doc": "The signer's own account actor under this program; state is kept, the message is forwarded to the schedule PDA."
+        },
+        {
+          "name": "schedule",
+          "writable": true,
+          "signer": false,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "pda": {
+            "address": {
+              "kind": "arg",
+              "path": "schedule"
+            }
+          }
+        },
+        {
+          "name": "creator",
+          "writable": true,
+          "signer": false,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "address": {
+            "kind": "state",
+            "path": "creator"
+          },
+          "doc": "Receives the unvested refund (omitted when it is 0)."
+        }
+      ],
+      "args": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "not_after",
+          "type": "u64"
+        }
+      ],
+      "execution": {
+        "public": true,
+        "private_owned": false
+      },
+      "variant": "Cancel",
+      "variant_index": 3,
+      "doc": "Cancel authority -> own seat -> schedule. Returns what is unvested at 'not_after' to the creator; the vested part stays claimable. Timed schedules are valid only in blocks with timestamp <= not_after. Emits Cancelled.",
+      "signer_role": "cancel authority"
+    },
+    {
+      "name": "make_irrevocable",
+      "accounts": [
+        {
+          "name": "seat",
+          "writable": false,
+          "signer": true,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "doc": "The signer's own account actor under this program; state is kept, the message is forwarded to the schedule PDA."
+        },
+        {
+          "name": "schedule",
+          "writable": true,
+          "signer": false,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "pda": {
+            "address": {
+              "kind": "arg",
+              "path": "schedule"
+            }
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ],
+      "execution": {
+        "public": true,
+        "private_owned": false
+      },
+      "variant": "MakeIrrevocable",
+      "variant_index": 4,
+      "doc": "Cancel authority -> own seat -> schedule. Gives up cancellation for good. Emits MadeIrrevocable.",
+      "signer_role": "cancel authority"
+    },
+    {
+      "name": "signal_milestone",
+      "accounts": [
+        {
+          "name": "seat",
+          "writable": false,
+          "signer": true,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "doc": "The signer's own account actor under this program; state is kept, the message is forwarded to the schedule PDA."
+        },
+        {
+          "name": "schedule",
+          "writable": true,
+          "signer": false,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "pda": {
+            "address": {
+              "kind": "arg",
+              "path": "schedule"
+            }
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "index",
+          "type": "u8"
+        }
+      ],
+      "execution": {
+        "public": true,
+        "private_owned": false
+      },
+      "variant": "SignalMilestone",
+      "variant_index": 5,
+      "doc": "Milestone authority -> own seat -> schedule. Unlocks tranche 'index' of a Milestones schedule. Emits MilestoneSignalled.",
+      "signer_role": "milestone authority"
+    },
+    {
+      "name": "transfer_beneficiary",
+      "accounts": [
+        {
+          "name": "seat",
+          "writable": false,
+          "signer": true,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "doc": "The signer's own account actor under this program; state is kept, the message is forwarded to the schedule PDA."
+        },
+        {
+          "name": "schedule",
+          "writable": true,
+          "signer": false,
+          "init": false,
+          "visibility": [
+            "public"
+          ],
+          "pda": {
+            "address": {
+              "kind": "arg",
+              "path": "schedule"
+            }
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ],
+      "execution": {
+        "public": true,
+        "private_owned": false
+      },
+      "variant": "TransferBeneficiary",
+      "variant_index": 6,
+      "doc": "Beneficiary of a transferable schedule -> own seat -> schedule. Hands the position to 'to'. Emits BeneficiaryTransferred.",
+      "signer_role": "beneficiary"
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Schedule",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "creator",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "salt",
+            "type": "u64"
+          },
+          {
+            "name": "beneficiary",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "total",
+            "type": "u128"
+          },
+          {
+            "name": "claimed",
+            "type": "u128"
+          },
+          {
+            "name": "curve",
+            "type": {
+              "defined": "Curve"
+            }
+          },
+          {
+            "name": "signalled",
+            "type": "u64"
+          },
+          {
+            "name": "cancelable",
+            "type": "bool"
+          },
+          {
+            "name": "transferable",
+            "type": "bool"
+          },
+          {
+            "name": "cancel_authority",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "milestone_authority",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "cancelled",
+            "type": "bool"
+          },
+          {
+            "name": "refunded",
+            "type": "u128"
+          },
+          {
+            "name": "asset",
+            "type": {
+              "defined": "Asset"
+            }
+          }
+        ]
+      },
+      "doc": "schedule PDA: seed sha256('vesting/schedule/v1' || creator || salt u64 LE); state = borsh(Schedule); native balance = escrow."
+    }
+  ],
+  "types": [
+    {
+      "name": "Asset",
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Native",
+          "fields": []
+        },
+        {
+          "name": "Token",
+          "fields": [
+            {
+              "name": "program",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "definition",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Curve",
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Linear",
+          "fields": [
+            {
+              "name": "start",
+              "type": "u64"
+            },
+            {
+              "name": "cliff",
+              "type": "u64"
+            },
+            {
+              "name": "end",
+              "type": "u64"
+            }
+          ]
+        },
+        {
+          "name": "Milestones",
+          "fields": [
+            {
+              "name": "amounts",
+              "type": {
+                "vec": "u128"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Event",
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "ScheduleCreated",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "creator",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "params",
+              "type": {
+                "defined": "Params"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Claimed",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "beneficiary",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "to",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "amount",
+              "type": "u128"
+            },
+            {
+              "name": "at",
+              "type": "u64"
+            }
+          ]
+        },
+        {
+          "name": "Cancelled",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "refunded",
+              "type": "u128"
+            },
+            {
+              "name": "vested",
+              "type": "u128"
+            }
+          ]
+        },
+        {
+          "name": "MadeIrrevocable",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MilestoneSignalled",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "index",
+              "type": "u8"
+            },
+            {
+              "name": "amount",
+              "type": "u128"
+            }
+          ]
+        },
+        {
+          "name": "BeneficiaryTransferred",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "from",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "to",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Msg",
+      "kind": "enum",
+      "variants": [
+        {
+          "name": "Create",
+          "fields": [
+            {
+              "name": "0",
+              "type": {
+                "vec": {
+                  "defined": "Params"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "Init",
+          "fields": [
+            {
+              "name": "0",
+              "type": {
+                "defined": "Params"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Claim",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "to",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "now",
+              "type": "u64"
+            }
+          ]
+        },
+        {
+          "name": "Cancel",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "not_after",
+              "type": "u64"
+            }
+          ]
+        },
+        {
+          "name": "MakeIrrevocable",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SignalMilestone",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "index",
+              "type": "u8"
+            }
+          ]
+        },
+        {
+          "name": "TransferBeneficiary",
+          "fields": [
+            {
+              "name": "schedule",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            },
+            {
+              "name": "to",
+              "type": {
+                "array": [
+                  "u8",
+                  32
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Params",
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "beneficiary",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "total",
+          "type": "u128"
+        },
+        {
+          "name": "curve",
+          "type": {
+            "defined": "Curve"
+          }
+        },
+        {
+          "name": "cancelable",
+          "type": "bool"
+        },
+        {
+          "name": "transferable",
+          "type": "bool"
+        },
+        {
+          "name": "cancel_authority",
+          "type": {
+            "option": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        },
+        {
+          "name": "milestone_authority",
+          "type": {
+            "option": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        },
+        {
+          "name": "salt",
+          "type": "u64"
+        },
+        {
+          "name": "asset",
+          "type": {
+            "defined": "Asset"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Schedule",
+      "kind": "struct",
+      "fields": [
+        {
+          "name": "creator",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "salt",
+          "type": "u64"
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "total",
+          "type": "u128"
+        },
+        {
+          "name": "claimed",
+          "type": "u128"
+        },
+        {
+          "name": "curve",
+          "type": {
+            "defined": "Curve"
+          }
+        },
+        {
+          "name": "signalled",
+          "type": "u64"
+        },
+        {
+          "name": "cancelable",
+          "type": "bool"
+        },
+        {
+          "name": "transferable",
+          "type": "bool"
+        },
+        {
+          "name": "cancel_authority",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "milestone_authority",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "cancelled",
+          "type": "bool"
+        },
+        {
+          "name": "refunded",
+          "type": "u128"
+        },
+        {
+          "name": "asset",
+          "type": {
+            "defined": "Asset"
+          }
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 1,
+      "name": "Malformed",
+      "msg": "the message does not decode or was sent to the wrong account"
+    },
+    {
+      "code": 2,
+      "name": "Unauthorized",
+      "msg": "the signer is not allowed to do this on this schedule"
+    },
+    {
+      "code": 3,
+      "name": "AlreadyExists",
+      "msg": "a schedule with this creator and salt already exists; pick another salt"
+    },
+    {
+      "code": 4,
+      "name": "NotFound",
+      "msg": "no schedule at this address"
+    },
+    {
+      "code": 5,
+      "name": "NothingClaimable",
+      "msg": "nothing is claimable yet"
+    },
+    {
+      "code": 6,
+      "name": "NotCancelable",
+      "msg": "the schedule is not cancelable (created or made irrevocable, or already cancelled)"
+    },
+    {
+      "code": 7,
+      "name": "NotTransferable",
+      "msg": "the schedule was created non-transferable"
+    },
+    {
+      "code": 8,
+      "name": "AlreadySignalled",
+      "msg": "this milestone was already signalled"
+    },
+    {
+      "code": 9,
+      "name": "NoSuchMilestone",
+      "msg": "the schedule has no milestone with this index"
+    },
+    {
+      "code": 10,
+      "name": "InvalidParams",
+      "msg": "invalid schedule: need total > 0, start <= cliff <= end, start < end, or 1-64 non-zero milestones summing to total"
+    },
+    {
+      "code": 11,
+      "name": "Cancelled",
+      "msg": "the schedule was cancelled"
+    }
+  ],
+  "spec": "0.1.0",
+  "metadata": {
+    "name": "vesting",
+    "version": "0.1.0"
+  },
+  "instruction_type": "vesting::Msg",
+  "events": [
+    {
+      "name": "ScheduleCreated",
+      "selector": "68ee839f2ce9efac",
+      "variant_index": 0,
+      "data": {
+        "defined": "Event"
+      },
+      "fields": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "creator",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "params",
+          "type": {
+            "defined": "Params"
+          }
+        }
+      ],
+      "doc": "Init: schedule created and funded."
+    },
+    {
+      "name": "Claimed",
+      "selector": "aa25b4641ce8cb29",
+      "variant_index": 1,
+      "data": {
+        "defined": "Event"
+      },
+      "fields": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "beneficiary",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "amount",
+          "type": "u128"
+        },
+        {
+          "name": "at",
+          "type": "u64"
+        }
+      ],
+      "doc": "Claim: 'at' is the stated timestamp (0 for milestone and cancelled schedules)."
+    },
+    {
+      "name": "Cancelled",
+      "selector": "fee82a2f47263d1f",
+      "variant_index": 2,
+      "data": {
+        "defined": "Event"
+      },
+      "fields": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "refunded",
+          "type": "u128"
+        },
+        {
+          "name": "vested",
+          "type": "u128"
+        }
+      ],
+      "doc": "Cancel: refunded = unvested part returned to the creator, vested = new total."
+    },
+    {
+      "name": "MadeIrrevocable",
+      "selector": "b1ee48fe41415029",
+      "variant_index": 3,
+      "data": {
+        "defined": "Event"
+      },
+      "fields": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ],
+      "doc": "MakeIrrevocable."
+    },
+    {
+      "name": "MilestoneSignalled",
+      "selector": "0882439381b3eec9",
+      "variant_index": 4,
+      "data": {
+        "defined": "Event"
+      },
+      "fields": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "index",
+          "type": "u8"
+        },
+        {
+          "name": "amount",
+          "type": "u128"
+        }
+      ],
+      "doc": "SignalMilestone: tranche index unlocked, amount = its size."
+    },
+    {
+      "name": "BeneficiaryTransferred",
+      "selector": "3edd69d43332bdb2",
+      "variant_index": 5,
+      "data": {
+        "defined": "Event"
+      },
+      "fields": [
+        {
+          "name": "schedule",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "from",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "to",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ],
+      "doc": "TransferBeneficiary."
+    }
+  ],
+  "notes": "Hand-written signer/account tables, parsed types. Follows the SPEL JSON shape; the SPEL tool itself is pinned to an older LEZ and cannot parse this program. One borsh Msg enum, tag = variant_index (u8). Users send every Msg except Init to their own account actor under the program (the 'seat', signed); the seat forwards it (Create: Init) to the schedule PDA, which treats the sending account as the caller. Schedule address = AccountId::for_public_pda(program, seed), seed = sha256('vesting/schedule/v1' || creator (32 bytes) || salt u64 LE). The schedule PDA's native balance is the escrow. Timestamps are LEZ milliseconds. Extra keys (variant_index, doc, internal, sender, signer_role, address, events, notes) are outside SPEL's schema."
+}

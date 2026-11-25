@@ -1,0 +1,13 @@
+[package]
+name = "vesting-tests"
+version = "0.1.0"
+edition.workspace = true
+description = "Vesting program tests on the LEZ executor (V03State, no sequencer)"
+
+[dependencies]
+vesting = { path = "../vesting" }
+methods = { path = "../methods" }
+lee = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "6aaabe526b5cd4558d8f0506a97dd1b9f456933c" }
+lee_core = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "6aaabe526b5cd4558d8f0506a97dd1b9f456933c" }
+borsh = { version = "1", features = ["derive"] }
+token_core = { path = "../../vendor/lez-programs-token/core" }

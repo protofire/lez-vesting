@@ -1,0 +1,5 @@
+/target
+**/target
+.env
+/vendor/*
+!/vendor/lez-programs-token

@@ -1,0 +1,149 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RISC0_DEV_MODE: "1" # executor only, no proofs
+  CARGO_INCREMENTAL: "0"
+  LEZ_REV: 6aaabe526b5cd4558d8f0506a97dd1b9f456933c # the LEZ commit every crate pins
+
+jobs:
+  test:
+    name: fmt, unit and executor tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libssl-dev libpcsclite-dev clang cmake
+
+      # rust-toolchain.toml pins 1.98.1
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.98.1"
+          components: rustfmt, clippy
+
+      # Guest build (crates/methods -> risc0-build): risc0 rust 1.97.0 + cpp toolchain, cargo-risczero/r0vm 3.1.0.
+      - name: Install risc0 toolchain (rzup)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # rzup reads GITHUB_TOKEN to avoid the unauthenticated api.github.com rate limit
+        run: |
+          curl -L https://risczero.com/install | bash
+          echo "$HOME/.risc0/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.risc0/bin:$PATH"
+          rzup install rust 1.97.0
+          rzup install cpp 2024.1.5
+          rzup install cargo-risczero 3.1.0
+          rzup install r0vm 3.1.0
+          ar_bin=$(find "$HOME/.risc0/toolchains" -name 'riscv32-unknown-elf-ar' -type f | head -n1 || true)
+          if [ -n "$ar_bin" ]; then echo "AR_riscv32im_risc0_zkvm_elf=$ar_bin" >> "$GITHUB_ENV"; fi
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: ci-1.98.1
+          cache-on-failure: true
+
+      - name: fmt
+        run: cargo fmt --all --check
+
+      - name: IDL in sync with the Rust types
+        run: python3 idl/gen_idl.py --check
+
+      - name: unit tests (vesting)
+        run: cargo test --locked --release -p vesting
+
+      - name: executor tests (vesting-tests)
+        run: cargo test --locked --release -p vesting-tests
+
+      - name: unit tests (lez-client, cli, vesting-sdk)
+        run: cargo test --locked --release -p lez-client -p cli -p vesting-sdk
+
+  e2e:
+    name: vest e2e --local (standalone LEZ sequencer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libssl-dev libpcsclite-dev clang cmake
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.98.1"
+
+      - name: Install risc0 toolchain (rzup)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -L https://risczero.com/install | bash
+          echo "$HOME/.risc0/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.risc0/bin:$PATH"
+          rzup install rust 1.97.0
+          rzup install cpp 2024.1.5
+          rzup install cargo-risczero 3.1.0
+          rzup install r0vm 3.1.0
+          ar_bin=$(find "$HOME/.risc0/toolchains" -name 'riscv32-unknown-elf-ar' -type f | head -n1 || true)
+          if [ -n "$ar_bin" ]; then echo "AR_riscv32im_risc0_zkvm_elf=$ar_bin" >> "$GITHUB_ENV"; fi
+
+      # VEST_LEZ_VENDOR layout: target/release/sequencer_service + lez/sequencer/service/networks/local.json.
+      # Keyed on the pinned rev and the applied patch: a hit skips the cold LEZ build.
+      - name: Cache LEZ sequencer
+        id: lez
+        uses: actions/cache@v4
+        with:
+          path: lez-vendor
+          key: lez-vendor-${{ runner.os }}-${{ env.LEZ_REV }}-f55d961
+
+      - name: Build LEZ standalone sequencer at the pinned commit
+        if: steps.lez.outputs.cache-hit != 'true'
+        run: |
+          git init lez-src
+          git -C lez-src fetch --depth 1 https://github.com/logos-blockchain/logos-execution-zone "$LEZ_REV"
+          git -C lez-src checkout --detach FETCH_HEAD
+          # upstream f55d961 (standalone mock): a fresh standalone sequencer at 6aaabe5 exits with ChannelWithoutBlocks
+          curl -fsSL https://github.com/logos-blockchain/logos-execution-zone/commit/f55d961.patch | git -C lez-src apply
+          (cd lez-src && cargo build --release --features standalone -p sequencer_service)
+          mkdir -p lez-vendor/target/release lez-vendor/lez/sequencer/service/networks
+          cp lez-src/target/release/sequencer_service lez-vendor/target/release/
+          cp lez-src/lez/sequencer/service/networks/local.json lez-vendor/lez/sequencer/service/networks/
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: e2e-1.98.1
+          cache-on-failure: true
+
+      - name: Build vest
+        run: cargo build --locked --release -p cli
+
+      # Starts its own sequencer (child process, killed at the end), deploys, runs the lifecycle; exit 0 only if every assertion holds.
+      - name: vest e2e --local
+        env:
+          VEST_LEZ_VENDOR: ${{ github.workspace }}/lez-vendor
+          VEST_E2E_DIR: ${{ runner.temp }}/vest-e2e
+        run: |
+          set -o pipefail
+          mkdir -p "$VEST_E2E_DIR"
+          ./target/release/vest e2e --local 2>&1 | tee "$VEST_E2E_DIR/e2e.out"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vest-e2e
+          path: |
+            ${{ runner.temp }}/vest-e2e/e2e.out
+            ${{ runner.temp }}/vest-e2e/e2e-*/sequencer.log
+          if-no-files-found: ignore

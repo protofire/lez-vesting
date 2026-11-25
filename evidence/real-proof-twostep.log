@@ -1,0 +1,27 @@
+    Finished `release` profile [optimized] target(s) in 3.71s
+     Running tests/private.rs (target/release/deps/private-7ce8f95e5d7703fd)
+
+running 1 test
+test claim_to_a_private_account_pays_an_alias_and_the_owner_receives_it_privately ... private claim: 30742 cycles, 224869 tx bytes
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 283.93s
+
+      288.30 real      2975.05 user        22.30 sys
+          8186445824  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+             2949411  page reclaims
+               12403  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                  60  messages sent
+                 227  messages received
+                   8  signals received
+                5443  voluntary context switches
+             2536608  involuntary context switches
+          3492646107  instructions retired
+          1141038580  cycles elapsed
+           153830168  peak memory footprint

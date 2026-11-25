@@ -1,0 +1,14 @@
+Vendored from https://github.com/logos-blockchain/lez-programs
+branch refactor/lez-v0.4.x, commit 3f04cc3 ("build(idl): mark each program's message enum and state type for idl-gen").
+License: MIT, see LICENSE in this directory (copied unchanged).
+
+Copied: programs/token/core/src/{lib.rs,event.rs} -> core/src/, programs/token/src/*.rs -> program/src/.
+Used only to build the token program guest for the vesting executor tests (crates/methods, bin "token")
+and to check that vesting's token message encoding matches token_core::Message.
+
+Changes:
+- Cargo.toml files rewritten: lee_core pinned to logos-execution-zone rev 6aaabe526b5cd4558d8f0506a97dd1b9f456933c
+  (upstream: tag v0.4.0-rc3), risc0-zkvm =3.1.0 (upstream =3.0.5), no workspace lints.
+- core/src/lib.rs: removed the inert #[spel_attrs::state] and #[spel_attrs::message] attributes (IDL markers,
+  build-time only) and with them the spel-attrs git dependency.
+No other source changes.

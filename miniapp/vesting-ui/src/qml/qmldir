@@ -1,0 +1,8 @@
+module com.logos.module.vesting_ui
+Notice 1.0 Notice.qml
+ConfirmDialog 1.0 ConfirmDialog.qml
+TransferDialog 1.0 TransferDialog.qml
+ClaimDialog 1.0 ClaimDialog.qml
+RecipientView 1.0 RecipientView.qml
+CreateScheduleForm 1.0 CreateScheduleForm.qml
+CreatorView 1.0 CreatorView.qml

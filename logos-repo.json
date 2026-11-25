@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "name": "lez-vesting",
+  "displayName": "LEZ Vesting",
+  "description": "Privacy-preserving token vesting on LEZ. SKELETON: the UI runs on a mock backend and makes no chain calls.",
+  "homepage": "https://github.com/protofire/lez-vesting",
+  "indexUrl": "https://github.com/protofire/lez-vesting/releases/download/index/index.json",
+  "trustedSigners": []
+}

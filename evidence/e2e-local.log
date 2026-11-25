@@ -1,0 +1,98 @@
+vest e2e --local: sequencer data/logs in $VEST_E2E_DIR/e2e-1
+  sequencer up on 127.0.0.1:51786; creator/payer 6iArKUXxhUJqS7kCaPNhwMWt3ro71PDyBj7jwAyE2VQV, beneficiary EcTSzya1HXCrx9vCyh1cEfZ9FiShysa5ab92VoVS4YMG, other CB4hvFXGkjER3kmJsE6eJwSX9xEZsUiyVDWRbQw81F8
+Transaction hash is 6b0ea1c90da31d95a89ea68bd193889774b8b419f1a788b3e393345f9688971d
+Transaction is included in block 2
+Transaction hash is cd625908b96017510473e148163531ce9ce4cd1d7c145023730974f60981777a
+Transaction is included in block 3
+Transaction hash is e3e9e062e2a965ff8dff7eae9cf62dc9a2de4dc49021d4b3a7d8d76e56479c59
+Transaction is included in block 4
+Transaction hash is 5a15b598dbb7ab6034f7e8a4734b8070db59adad76a01dd61d05a60c22a1ede6
+Transaction is included in block 5
+  [ok] deploy                             program Dq3ujkZ8dWqS33xhbkyrnywGPN1brjBR57EfuTXtkAHc
+  [ok] create linear                      tx 284f74a116a6784c670684396d64be29f4dbc80154986645b59f067d7af9adf8 block 6 (ts 1795633903463) success=true gas_exec=32027 gas_stor=746 fee_base=262184 tip=0 refund=64056
+  [ok] create milestones                  tx 55a5b8b5cd78ed5f4260619a73ed2f89f2bf5e4228925f19b991f02d6c9f35de block 7 (ts 1795633905462) success=true gas_exec=32564 gas_stor=758 fee_base=266576 tip=0 refund=65128
+  [ok] create batch of 3                  tx 84af33a8363f38fcc5fc63209d9899341e6e1f2d8fc26b1698a5ed84691e47ac block 8 (ts 1795633907463) success=true gas_exec=81821 gas_stor=1304 fee_base=665000 tip=0 refund=163648
+  [ok] claim before cliff (simulated)     refused as expected: vesting error 5 (NothingClaimable): nothing is claimable yet
+       next unlock 1795637501463 (cliff, in 3594 s)
+  [ok] claim before cliff (sent anyway)   tx d5da023b690a0c37b345f6fb833bd97f1eeb32a32b6dc7e0ab2b14bc41fc0d0c block 9 (ts 1795633909463) success=false gas_exec=21826 gas_stor=839 fee_base=181320 tip=0 refund=43656 (reverted on chain, as expected)
+  [ok] claim linear -> other account      tx 77ef0a5303375be2bf5f9959f941f055d3199d4572652e8664c9689e0b17ff60 block 14 (ts 1795633919463) success=true gas_exec=30232 gas_stor=872 fee_base=248832 tip=0 refund=60464
+       claimed 16000 at 1795633917463 into CB4hvFXGkjER3kmJsE6eJwSX9xEZsUiyVDWRbQw81F8
+  [ok] second claim at the same now       refused as expected: vesting error 5 (NothingClaimable): nothing is claimable yet
+  [ok] claim milestones before signal     refused as expected: vesting error 5 (NothingClaimable): nothing is claimable yet
+  [ok] signal by the beneficiary          refused as expected: vesting error 2 (Unauthorized): the signer is not allowed to do this on this schedule
+  [ok] signal milestone 1                 tx 94875777214736d4ca5e69fde7ec6625f913e72883579e0deb1e3c6de2c6ae8d block 15 (ts 1795633921461) success=true gas_exec=24634 gas_stor=496 fee_base=201040 tip=0 refund=49272
+  [ok] signal milestone 1 again           refused as expected: vesting error 8 (AlreadySignalled): this milestone was already signalled
+  [ok] claim milestone                    tx 6b5a089f76d071cfb2a726f5d309de5527fbe0ce7703b67c3a5dac6ae42a5d16 block 16 (ts 1795633923463) success=true gas_exec=29884 gas_stor=839 fee_base=245784 tip=0 refund=59768
+  [ok] cancel                             tx ca900d73618138f0b7f587e8514f44313d7df01ded063d30ee64e26cf5d15d87 block 17 (ts 1795633925463) success=true gas_exec=28811 gas_stor=631 fee_base=235536 tip=0 refund=57624
+       refunded 518000 to the creator, vested 82000 stays claimable
+  [ok] cancel again                       refused as expected: vesting error 6 (NotCancelable): the schedule is not cancelable (created or made irrevocable, or already cancelled)
+  [ok] claim vested remainder             tx b602217dc5913dded4cb66f652482565893f77dd70df813b216f7b698ce5acd4 block 18 (ts 1795633927463) success=true gas_exec=29598 gas_stor=839 fee_base=243496 tip=0 refund=59200
+  [ok] make-irrevocable                   tx f45fb31e9ec0edf289b4b22966611fbcc1ea731bc079332fe575481165ce28fe block 19 (ts 1795633929463) success=true gas_exec=24086 gas_stor=495 fee_base=196648 tip=0 refund=48176
+  [ok] cancel an irrevocable schedule     refused as expected: vesting error 6 (NotCancelable): the schedule is not cancelable (created or made irrevocable, or already cancelled)
+  [ok] transfer a non-transferable one    refused as expected: vesting error 7 (NotTransferable): the schedule was created non-transferable
+  [ok] transfer-beneficiary               tx 5edebb0ffd3596b8861ac047325e15e40e094a970d41b104f216098cb8ba7007 block 20 (ts 1795633931463) success=true gas_exec=25588 gas_stor=703 fee_base=210328 tip=0 refund=51176
+  [ok] old beneficiary claims             refused as expected: vesting error 2 (Unauthorized): the signer is not allowed to do this on this schedule
+  [ok] create funding schedule            tx b7c51685cc320a10690fdb9a48d7c1f823018c9ef84f718f3765bd9cb18b9947 block 21 (ts 1795633933462) success=true gas_exec=31982 gas_stor=742 fee_base=261792 tip=0 refund=63968
+  [ok] signal funding milestone           tx 5a13a89d6fad651b8f53be8d148642117d98cf472acc70835454a0e60f4eefa9 block 22 (ts 1795633935464) success=true gas_exec=24383 gas_stor=496 fee_base=199032 tip=0 refund=48768
+  [ok] claim funding (public)             tx ed86422a9b3ad0f3cf970167551e2d27bf87f50c3d8855b81eb69e883ce4ec1e block 23 (ts 1795633937462) success=true gas_exec=29786 gas_stor=839 fee_base=245000 tip=0 refund=59576
+  [ok] create for the private claim       tx f7a0eb16336da407b31077274d08ad878d9181fa7ea9f4ec14f68cc487043769 block 24 (ts 1795633939462) success=true gas_exec=32027 gas_stor=746 fee_base=262184 tip=0 refund=64056
+  [ok] public claim --dry-run             claimable 6002; fee estimate (wallet simulation at the sequencer's current base fees): cycles 30232, fee 248568, reserve held at admission 309032; payer balance 9989990227464 (sufficient)
+Latest block is 26
+Syncing to block 26. Blocks to sync: 26
+Synced to block 26 in 281.247333ms
+  [ok] private claim --dry-run            fee estimate (wallet simulation at the sequencer's current base fees): cycles 30232, fee 5406656, reserve held at admission 5467120; payer balance 10000084000 (sufficient)
+Latest block is 26
+WARNING: proving in dev mode. This will not generate valid, secure proofs.
+WARNING: Proving in dev mode does not generate a valid receipt. Receipts generated from this process are invalid and should never be used in production.
+Latest block is 27
+Syncing to block 27. Blocks to sync: 1
+Synced to block 27 in 11.009833ms
+  [ok] claim into own private account     tx de7af76919593a9020b18da21fa519c75754e83f5d579b1bd2b2b98d23319195 block 27 (ts 1795633945462) success=true gas_exec=439996 gas_stor=235836 fee_base=5406656 tip=0 refund=60464 prove+send 0.4 s
+       6002 now in the private account (owner's local state, commitment on chain); beneficiary paid fee 5406656
+  [ok] SDK check: unblinded target        the target is not blinded: a claim would publish the private account id
+  [ok] create for claim --private-to      tx 7108e948d3edd093a606f1223ba9ef0991668c0c36c4f871f52dcb91da0d41e7 block 28 (ts 1795633947463) success=true gas_exec=32027 gas_stor=746 fee_base=262184 tip=0 refund=64056
+Latest block is 30
+Syncing to block 30. Blocks to sync: 3
+Synced to block 30 in 31.966167ms
+WARNING: proving in dev mode. This will not generate valid, secure proofs.
+WARNING: Proving in dev mode does not generate a valid receipt. Receipts generated from this process are invalid and should never be used in production.
+Latest block is 31
+Syncing to block 31. Blocks to sync: 1
+Synced to block 31 in 10.251708ms
+  [ok] claim --private-to (alias)         tx 9a2ec17b7d26ec117acafa7a6c7d42555ec5d467f00a42598d8add9d9fe285bc block 31 (ts 1795633953462) success=true gas_exec=441099 gas_stor=236926 fee_base=5424200 tip=0 refund=62672 prove+send 0.4 s
+Latest block is 31
+Syncing to block 31. Blocks to sync: 31
+Synced to block 31 in 306.512333ms
+WARNING: proving in dev mode. This will not generate valid, secure proofs.
+WARNING: Proving in dev mode does not generate a valid receipt. Receipts generated from this process are invalid and should never be used in production.
+Latest block is 32
+Syncing to block 32. Blocks to sync: 1
+Synced to block 32 in 11.033792ms
+  [ok] receive (owner, in-proof fee)      tx 484fe277c63872a1b008954e7f2c0f2708fcedd6d7b31681d905d24fddbe5b65 block 32 (ts 1795633955463) success=true gas_exec=409764 gas_stor=236515 fee_base=5170232 tip=0 refund=0 prove+send 0.2 s
+       owner's private balance 594929768 (credit 600100000, receive fee 5170232; owner's local state)
+Transaction hash is 154051a5dcce484908b6936795b93e2022afb7984ce0ae61d6c2bc6e33db9ac8
+Transaction is included in block 33
+Transaction hash is 7480ba203f1905dee87cb97eb2cbebd144b1475a6d2103fadcc1d1d3d0e9a334
+Transaction is included in block 34
+Transaction hash is 76ac36c9e723662b53ea14c35092c5d3ac48848052c98b8e7f43f22f4d9fcc00
+Transaction is included in block 35
+Transaction hash is 1b609c1037170d54357ad4c0904ea39bf612efae507aaefe5dbfc0a8bc71181a
+Transaction is included in block 36
+  [ok] token deploy                       token program 3KpR68tN32R9WTyN6KLia9b7PjrKqwp6e6TCHQjbN6WP
+  [ok] token new definition               tx a8abda6f706f3d6dc8c63bc5d832aa13ed34caed774d243eeb64e216155521cf block 37 (ts 1795633965463) success=true gas_exec=20051 gas_stor=696 fee_base=165976 tip=0 refund=40104
+  [ok] create token linear                tx 66b70d2640ba87792e7794f0883cacb872cd15a68d646cea06243bf8671081a0 block 38 (ts 1795633967462) success=true gas_exec=88132 gas_stor=874 fee_base=712048 tip=0 refund=176264
+  [ok] create token batch of 2            tx 1a1ce857037e54888860db6130227ffc86ae4c6db8e1ca3aac671eb40d20d99b block 39 (ts 1795633969463) success=true gas_exec=169809 gas_stor=1217 fee_base=1368208 tip=0 refund=339624
+
+thread 'main' (1) panicked at lez-vesting/vendor/lez-programs-token/program/src/transfer.rs:45:17:
+recipient has no token holding; initialize it first
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+  [ok] token claim, no holding            refused as expected (the simulation reverts in the token program)
+  [ok] token init-holding (beneficiary)   tx 2f715abe53f0cae2433a4ac9874d1d6484815ae0041c072227722afd4d1bb8dc block 41 (ts 1795633973464) success=true gas_exec=26892 gas_stor=671 fee_base=220504 tip=0 refund=53784
+  [ok] claim tokens                       tx fa3c589978eb98a643f5e9a4e578863d0e6888b16b9d674a5e64ad539dae7bce block 42 (ts 1795633975462) success=true gas_exec=54592 gas_stor=839 fee_base=443448 tip=0 refund=109184
+       claimed 8001 tokens
+  [ok] token claim --dry-run              claimable 9999 tokens; fee estimate (wallet simulation at the sequencer's current base fees): cycles 54592, fee 443448, reserve held at admission 552632; payer balance 9983981817096 (sufficient)
+  [ok] cancel token schedule              tx 1ff697e097d5bf7f7e2869cf0670df77c8a1e59458fd904d058451f2775caeb2 block 43 (ts 1795633977462) success=true gas_exec=53171 gas_stor=631 fee_base=430416 tip=0 refund=106344
+       refunded 530001 tokens to the creator, 69999 stay claimable
+  lifecycle done in 85 s
+
+vest e2e --local: PASS

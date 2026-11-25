@@ -1,0 +1,20 @@
+[package]
+name = "vesting-guest"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+vesting = { path = "../../vesting", features = ["guest"] }
+lee_core = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "6aaabe526b5cd4558d8f0506a97dd1b9f456933c" }
+risc0-zkvm = { version = "=3.1.0", default-features = false, features = ["std"] }
+token_program = { path = "../../../vendor/lez-programs-token/program" }
+
+[patch.crates-io]
+sha2 = { git = "https://github.com/risc0/RustCrypto-hashes", tag = "sha2-v0.10.9-risczero.0" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
