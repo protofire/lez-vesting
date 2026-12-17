@@ -39,9 +39,9 @@ fn seat(input: &ReceiveInput, me: AccountId, signer: AccountId, msg: Msg) -> Res
     }
     match msg {
         Msg::Create(items) => {
-            // One asset per transaction: the creator's signature authorizes every actor of their
-            // account the transaction declares, so a token program named in one item must not run
-            // next to the funding of items in other assets.
+            // Product rule: one create is one asset. A transaction never mixes native and token
+            // schedules, or tokens of different programs, so every item is funded the same way
+            // and the whole batch is either created or refused.
             if items.windows(2).any(|w| w[0].asset != w[1].asset) {
                 fail(Error::InvalidParams);
             }

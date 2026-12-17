@@ -51,7 +51,7 @@ All timestamps are milliseconds.
 
 ## Claiming to a private account
 
-Two variants work, on the executor (`crates/tests/tests/private.rs`, no fees; dev-mode proofs in CI, and both were run once with real proofs, below) and on a sequencer through the CLI (further below). Neither needed a change to the program: `Claim { to }` is the same message as on the public path.
+Two variants work, on the executor (`crates/tests/tests/private.rs`, no fees; dev-mode proofs in CI, and both were run once with real proofs at 6aaabe5, below) and on a sequencer through the CLI (further below). Neither needed a change to the program: `Claim { to }` is the same message as on the public path.
 
 1. **Any private account** (`claim_to_a_private_account_pays_an_alias_and_the_owner_receives_it_privately`). The owner of the private account gives the beneficiary their nullifier public key and viewing public key. The beneficiary signs a privacy-preserving transaction with a public root: the usual claim with `to` set to a fresh alias (blinded address) of the private account, plus a recovery binding that only the owner can open. The escrow is debited and the schedule updated in that transaction. The credit is published to the alias. The owner later moves it into the private account with a transaction that has no public part. A second claim to a fresh alias lands in the same private account (`a_second_private_claim_lands_in_the_same_private_account`).
 2. **The beneficiary's own private account, one transaction** (`one_transaction_claim_into_the_beneficiarys_own_private_account`). The private account is a witness of the claim transaction and the credit is applied inside it. Nothing is left pending. This needs the private account's keys at claim time, so it fits only when the beneficiary owns the private account.
@@ -69,7 +69,7 @@ Real proofs (risc0 3.1.0, CPU proving on an Apple M2 Max, the final program, log
 
 Earlier runs of the same tests on the same machine, with other builds running at the same time, took 206 to 226 s and 290 to 383 s.
 
-On a sequencer (standalone LEZ sequencer, fees charged, dev-mode proofs; `vest e2e --local`): both variants run through the CLI. The same run was also done once with dev mode off on both the client and the sequencer (`evidence/e2e-real-proofs.log`).
+On a sequencer (standalone LEZ sequencer, fees charged, dev-mode proofs; `vest e2e --local`): both variants run through the CLI. The same run was also done once with dev mode off on both the client and the sequencer (`evidence/e2e-real-proofs.log`, measured at 6aaabe5, not re-run at v0.4.1).
 
 - `vest claim --private-own` is variant 2. The beneficiary's public key signs and pays the fee. The run checks that the escrow dropped by the claimable amount, that the schedule recorded it, that the beneficiary paid exactly the fee in the receipt, and that the private balance is in the owner's wallet state and committed on chain.
 - `vest claim --private-to <npk> <vpk>` and `vest receive` are variant 1. The receiving transaction pays its fee inside the proof, out of the credit, so a credit smaller than that fee cannot be collected.
@@ -147,16 +147,16 @@ Measured on the LEZ executor (`V03State`, risc0 dev mode, guest built with the l
 
 | Operation | Native: cycles | Native: transaction bytes | Token: cycles | Token: transaction bytes |
 |---|---|---|---|---|
-| Create, one schedule | 32,027 | 681 | 88,132 | 809 |
-| Claim to a public account | 30,742 | 598 | 55,102 | 598 |
-| Cancel | 29,379 | 566 | 53,675 | 566 |
-| Make irrevocable | 24,086 | | | |
-| Signal milestone | 24,810 | | | |
-| Transfer beneficiary | 25,588 | | | |
+| Create, one schedule | 40,200 | 759 | 107,761 | 855 |
+| Claim to a public account | 33,346 | 676 | 60,197 | 676 |
+| Cancel | 35,044 | 611 | 61,831 | 611 |
+| Make irrevocable | 26,747 | | | |
+| Signal milestone | 27,503 | | | |
+| Transfer beneficiary | 28,250 | | | |
 
-The public part of a private claim costs the same as a public claim (30,742 cycles).
+The public part of a private claim costs the same as a public claim (33,346 cycles).
 
-**Batch creation**: at most 398 recipients in one transaction for the native token and 122 for a token. The limit is the per-transaction cycle cap of 10,000,000 (9,915,458 cycles at 398, about 24,900 per recipient; 9,965,951 at 122 token schedules, about 81,700 per recipient), not the transaction size (111,444 and 42,312 bytes). One more recipient makes the whole transaction fail and nothing is created (`batch_create_is_one_transaction_and_its_maximum_is_measured`, `batch_token_create_is_one_transaction_and_its_maximum_is_measured`).
+**Batch creation**: at most 360 recipients in one transaction for the native token and 104 for a token. The limit is the per-transaction cycle cap of 10,000,000 (9,948,997 cycles at 360, about 27,600 per recipient; 9,991,721 at 104 token schedules, about 96,100 per recipient), not the transaction size (101,638 and 36,390 bytes). One more recipient makes the whole transaction fail and nothing is created (`batch_create_is_one_transaction_and_its_maximum_is_measured`, `batch_token_create_is_one_transaction_and_its_maximum_is_measured`).
 
 ### On a sequencer
 
@@ -164,27 +164,27 @@ From the transaction receipts of `vest e2e --local` (standalone LEZ sequencer at
 
 | Operation | gas_exec | gas_stor | fee_base |
 |---|---|---|---|
-| Create, linear | 32,027 | 746 | 262,184 |
-| Create, milestones | 32,564 | 758 | 266,576 |
-| Create, batch of 3 | 81,821 | 1,304 | 665,000 |
-| Claim, linear | 30,232 | 872 | 248,832 |
-| Claim, milestone | 29,884 | 839 | 245,784 |
-| Signal milestone | 24,634 | 496 | 201,040 |
-| Cancel | 28,811 | 631 | 235,536 |
-| Make irrevocable | 24,086 | 495 | 196,648 |
-| Transfer beneficiary | 25,588 | 703 | 210,328 |
-| Claim into own private account | 439,996 | 235,836 | 5,406,656 |
-| Claim to an alias of a private account | 441,099 | 236,926 | 5,424,200 |
-| Receive (owner of the private account) | 409,764 | 236,515 | 5,170,232 |
-| Token: new definition | 20,051 | 696 | 165,976 |
-| Token: create, linear | 88,132 | 874 | 712,048 |
-| Token: create, batch of 2 | 169,809 | 1,217 | 1,368,208 |
-| Token: initialize a recipient holding | 26,892 | 671 | 220,504 |
-| Token: claim | 54,592 | 839 | 443,448 |
-| Token: cancel | 53,171 | 631 | 430,416 |
-| A claim that reverts on chain | 21,826 | 839 | 181,320 |
+| Create, linear | 40,200 | 791 | 327,928 |
+| Create, milestones | 40,613 | 803 | 331,328 |
+| Create, batch of 3 | 95,291 | 1,353 | 773,152 |
+| Claim, linear | 32,833 | 955 | 270,304 |
+| Claim, milestone | 35,368 | 921 | 290,312 |
+| Signal milestone | 27,151 | 539 | 221,520 |
+| Cancel | 34,476 | 676 | 281,216 |
+| Make irrevocable | 26,747 | 538 | 218,280 |
+| Transfer beneficiary | 28,250 | 783 | 232,264 |
+| Claim into own private account | 447,382 | 235,944 | 5,466,608 |
+| Claim to an alias of a private account | 446,589 | 236,971 | 5,468,480 |
+| Receive (owner of the private account) | 409,764 | 236,527 | 5,170,328 |
+| Token: new definition | 28,322 | 809 | 233,048 |
+| Token: create, linear | 107,508 | 920 | 867,424 |
+| Token: create, batch of 2 | 203,077 | 1,265 | 1,634,736 |
+| Token: initialize a recipient holding | 35,705 | 751 | 291,648 |
+| Token: claim | 62,320 | 921 | 505,928 |
+| Token: cancel | 61,074 | 676 | 494,000 |
+| A claim that reverts on chain | 27,371 | 954 | 226,600 |
 
-A private claim costs about 22 times a public one: the sequencer verifies a proof and stores the transaction that carries it. The client simulates every transaction before sending it, so a refusal by the program normally costs nothing; a transaction sent anyway is included, reverted, and pays its fee.
+A private claim costs about 20 times a public one (fee_base): the sequencer verifies a proof and stores the transaction that carries it. The client simulates every transaction before sending it, so a refusal by the program normally costs nothing; a transaction sent anyway is included, reverted, and pays its fee.
 
 ## Reproducible build
 
@@ -192,4 +192,4 @@ A private claim costs about 22 times a public one: the sequencer verifies a proo
 
 | Guest | ImageID |
 |---|---|
-| vesting | `4fbfd716bb6e8a09ceadbe8f06b99832cc4e4240c5b4807a8092f4ec7472bf70` |
+| vesting | `23005e8c55fcfb65b38be71a9b2b6d1200c797ff781ef6abdb64f44fa3a0d604` |

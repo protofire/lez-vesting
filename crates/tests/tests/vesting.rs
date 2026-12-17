@@ -447,6 +447,50 @@ fn separate_cancel_and_milestone_authorities() {
 }
 
 #[test]
+fn a_funding_transfer_the_creator_did_not_authorize_is_refused() {
+    // The guest grants the creator's balance actor to the funding transfer. The grant passes on
+    // only the authority the transaction carries: with the creator's balance actor declared but
+    // not authorized, the transfer is refused and nothing is created.
+    let mut fx = fx();
+    let (prog, c) = (fx.chain.program, account(&fx.creator));
+    let p = params(
+        &fx,
+        Curve::Linear {
+            start: fx.chain.now,
+            cliff: fx.chain.now,
+            end: fx.chain.now + 1_000_000,
+        },
+        1_000,
+        0,
+    );
+    let call = host::create(prog, c, vec![p]);
+    let funding = lee::Actor::native_balance(c);
+    let nonces: std::collections::BTreeMap<_, _> =
+        [(c, fx.chain.state.get_account_by_id(c).nonce)].into();
+    let mut authorities = vesting_tests::authorities(call.actors.iter().copied(), &nonces);
+    for (actor, authority) in authorities.iter_mut() {
+        if *actor == funding {
+            *authority = lee_core::execution_state::Authority::None;
+        }
+    }
+    let mut m =
+        lee::public_transaction::Message::try_new(call.to, authorities, nonces, &call.msg).unwrap();
+    m.admission_evidence = call
+        .new_pda_seeds
+        .iter()
+        .map(|seed| lee::PublicAccountEvidence::Pda {
+            program: prog,
+            seed: lee_core::program::PdaSeed::new(*seed),
+        })
+        .collect();
+    let w = fx.chain.witness(&m, &[&fx.creator]);
+    let tx = lee::PublicTransaction::new(m, w);
+    assert!(fx.chain.apply(&tx).is_err());
+    assert_eq!(fx.chain.balance(c), FUNDS);
+    assert!(fx.chain.schedule(schedule_id(&prog, &c, 0)).is_none());
+}
+
+#[test]
 fn messages_that_skip_the_seat_are_refused() {
     let mut fx = fx();
     let id = fx.linear();

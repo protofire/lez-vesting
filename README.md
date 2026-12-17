@@ -53,9 +53,9 @@ RISC0_DEV_MODE=1 VEST_LEZ_VENDOR=lez ./target/release/vest e2e --local          
 RISC0_USE_DOCKER=1 cargo run --release --locked -p methods --example image_ids   # reproducible guest build, prints the ImageID
 ```
 
-Without `RISC0_DEV_MODE` the private-claim tests produce real proofs (about 3 and 5 minutes and up to 8.2 GB on an Apple M2 Max; use `--test-threads=1`). The two batch tests take about 2.5 and 3.5 minutes.
+Without `RISC0_DEV_MODE` the private-claim tests produce real proofs (timings measured at 6aaabe5: about 3 and 5 minutes and up to 8.2 GB on an Apple M2 Max; use `--test-threads=1`). The two batch tests take about 2.5 and 3.5 minutes (measured at 6aaabe5).
 
-`vest e2e --local` starts the sequencer with the environment it was given. Without `RISC0_DEV_MODE`, neither the client nor the sequencer runs in dev mode: the three private steps carry real proofs and the sequencer verifies them. One such run is in [evidence/e2e-real-proofs.log](evidence/e2e-real-proofs.log) (Apple M2 Max, CPU only; 41 steps, 673 s, peak 7.6 GB): claim into the beneficiary's own private account 162.4 s to prove and send, fee_base 5,406,656; claim to another private account 155.9 s, fee_base 5,424,200; receipt by the owner 265.6 s, fee_base 5,170,232.
+`vest e2e --local` starts the sequencer with the environment it was given. Without `RISC0_DEV_MODE`, neither the client nor the sequencer runs in dev mode: the three private steps carry real proofs and the sequencer verifies them. One such run, measured at 6aaabe5 (not re-run at v0.4.1), is in [evidence/e2e-real-proofs.log](evidence/e2e-real-proofs.log) (Apple M2 Max, CPU only; 41 steps, 673 s, peak 7.6 GB): claim into the beneficiary's own private account 162.4 s to prove and send, fee_base 5,406,656; claim to another private account 155.9 s, fee_base 5,424,200; receipt by the owner 265.6 s, fee_base 5,170,232.
 
 `vest e2e --local` covers: deploy; create (linear, milestones, a batch); a claim before the cliff, refused with the next unlock time; claim to a public account; milestone signal and claim; cancel with refund and the claim of the vested remainder; make-irrevocable; transfer of the beneficiary; the pre-claim dry run; a claim into the beneficiary's own private account; a claim to another private account and its receipt by the owner; token schedules (create, batch, claim, cancel).
 

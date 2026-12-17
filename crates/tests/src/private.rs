@@ -17,6 +17,7 @@ use lee::error::LeeError;
 use lee::privacy_preserving_transaction::circuit::ProgramCatalog;
 use lee::privacy_preserving_transaction::{Message as PpMessage, WitnessSet as PpWitnessSet};
 use lee::program::Program;
+use lee::signature::{PublicAccountSecret, Signer};
 use lee::{
     AccountId, DummyOutput, MessageBody, MessageWitness, PrivacyPreservingTransaction,
     ProvingInput, PublicExecutionContext, Publication, PublicationMode, Recipient,
@@ -28,6 +29,7 @@ use lee_core::encryption::ViewingPublicKey;
 use lee_core::native_token::{
     decode_balance, encode_balance, Message as Native, NATIVE_TOKEN_PROGRAM_ID,
 };
+use lee_core::signing_key::KeyType;
 use lee_core::{
     AuthorizationSecretKey, Commitment, CommitmentPosition, EphemeralSecretKey, Nullifier,
     NullifierPublicKey, NullifierSecretKey, NullifierWitness, PrivateAccountKind, PrivateWitness,
@@ -37,8 +39,6 @@ use vesting::host::Call;
 use vesting::{Error, Event};
 
 use crate::{account, authorities, Chain, Fail, Receipt, VESTING_ELF};
-use lee::signature::{PublicAccountSecret, Signer};
-use lee_core::signing_key::KeyType;
 
 /// Keys of a regular private account: 'ask' authorizes and nullifies, '(d, z)' seed the viewing key.
 pub struct PrivateOwner {
@@ -277,8 +277,8 @@ impl Chain {
             |_, _| promote,
             no_private_async,
         )?;
+        let nonce = nonces[&id];
         let message = PpMessage::from_circuit_output(nonces, output);
-        let nonce = self.state.get_account_by_id(id).nonce;
         let signers = [Signer::new(
             signer,
             nonce,
