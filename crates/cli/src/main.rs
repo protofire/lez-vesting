@@ -22,13 +22,16 @@
 //! vest create ... [--token-program P --token-definition D]   token escrow; native otherwise
 //! vest token deploy | new --name N --supply S | init-holding --definition D
 //!            | balance --definition D [--account A]      (--token-program or VEST_TOKEN_PROGRAM)
+//! vest whoami               VEST_KEY's account id and initial key (hex, for --to-pk / auth-transfer)
 //! vest e2e --local
 //!
 //! Env: VEST_SEQUENCER (default http://127.0.0.1:3040), VEST_PROGRAM (or --program), VEST_KEY (hex
 //! secret key of the signer), VEST_PAYER_KEY (hex, optional: pays the fee and co-signs; default the
 //! signer). Keys are read from the environment only, never printed or written.
 //! Times are LEZ timestamps in ms, or +<n>s|m|h|d from the latest block's timestamp. 'now' defaults
-//! to the latest block's timestamp, 'not_after' to that plus 120 s.
+//! to the latest block's timestamp, 'not_after' to that plus 30 min (a remote
+//! testnet has gaps of 6-13 min between blocks). VEST_SYNC_FROM=tip: private syncs start at the chain
+//! tip instead of block 1 (only for private accounts first used after it).
 
 mod e2e;
 
@@ -505,7 +508,8 @@ fn show(id: AccountId, s: &Schedule, now: u64, escrow: u128) -> String {
 }
 
 async fn cli(cmd: &str, args: &[String]) -> Result<()> {
-    const CMDS: [&str; 11] = [
+    const CMDS: [&str; 12] = [
+        "whoami",
         "deploy",
         "create",
         "claim",
@@ -575,6 +579,12 @@ async fn cli(cmd: &str, args: &[String]) -> Result<()> {
     }
     let key = env_key("VEST_KEY")?;
     let signer = lez_client::key_account(&key);
+    if cmd == "whoami" {
+        // public data only: the account id and the initial key a payer funds a fresh account by
+        println!("account {signer}");
+        println!("initial-key {}", lee::signature::initial_key(&key));
+        return Ok(());
+    }
     let payer_key = std::env::var("VEST_PAYER_KEY")
         .is_ok()
         .then(|| env_key("VEST_PAYER_KEY"))
@@ -784,7 +794,7 @@ async fn cli(cmd: &str, args: &[String]) -> Result<()> {
             let not_after = flag(args, "--not-after")
                 .map(|t| time(&t, now))
                 .transpose()?
-                .unwrap_or(now + 120_000);
+                .unwrap_or(now + 30 * 60_000);
             host::cancel_in(s.asset, program, signer, id, s.creator, not_after)
         }
         "make-irrevocable" => host::make_irrevocable(program, signer, sched()?),

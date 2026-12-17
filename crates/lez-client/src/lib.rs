@@ -179,6 +179,8 @@ impl Mention {
 pub struct Lez {
     pub w: Wallet,
     dir: PathBuf,
+    /// VEST_SYNC_FROM=tip: the first private-state sync starts at the chain tip, not block 1.
+    sync_from_tip: bool,
 }
 
 impl Drop for Lez {
@@ -199,12 +201,19 @@ impl Lez {
         std::fs::create_dir_all(&dir)?;
         // the wallet otherwise prints every included tx in full
         std::env::set_var(wallet::SUPPRESS_VERBOSE_PRINTS, "1");
-        // inclusion poll: every 1 s, up to 180 s
+        // inclusion poll: local sequencer every 1 s up to 180 s; remote (blocks ~60 s apart, gaps
+        // of 6-13 min) every 10 s up to 150 blocks, ~25 min, and few retries to spare the RPC
+        let local = url.contains("127.0.0.1") || url.contains("localhost");
+        let (every, blocks, retries) = if local {
+            ("1s", 180, 10)
+        } else {
+            ("10s", 150, 2)
+        };
         let cfg = serde_json::json!({
             "sequencer": { "sequencer_addr": url },
-            "seq_poll_timeout": "1s",
-            "seq_tx_poll_max_blocks": 180,
-            "seq_poll_max_retries": 10,
+            "seq_poll_timeout": every,
+            "seq_tx_poll_max_blocks": blocks,
+            "seq_poll_max_retries": retries,
             "seq_block_poll_max_amount": 100
         });
         std::fs::write(dir.join("wallet_config.json"), cfg.to_string())?;
@@ -220,7 +229,12 @@ impl Lez {
                 .key_chain_mut()
                 .add_imported_public_account(k.clone());
         }
-        Ok(Self { w, dir })
+        let sync_from_tip = std::env::var("VEST_SYNC_FROM").is_ok_and(|v| v == "tip");
+        Ok(Self {
+            w,
+            dir,
+            sync_from_tip,
+        })
     }
 
     pub async fn healthy(&self) -> bool {
@@ -406,7 +420,12 @@ impl Lez {
     }
 
     /// Scans new blocks for the held private accounts' notes.
+    /// With VEST_SYNC_FROM=tip the first sync skips the history: only for private accounts first
+    /// used after the tip (the wallet API offers no other start height).
     pub async fn sync(&mut self) -> Result<u64> {
+        if std::mem::take(&mut self.sync_from_tip) {
+            self.w.start_at_chain_tip().await.map_err(ef)?;
+        }
         self.w.sync_to_latest_block().await.map_err(ef)
     }
 
