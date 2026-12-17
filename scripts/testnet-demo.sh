@@ -19,6 +19,8 @@
 #   DEMO_FUND             native units sent to each demo key (default 25000000: deploy ~2.3M, schedule principal 6M, fees and a private claim ~6M, margin)
 #   EVIDENCE_OUT          transcript path (default evidence/testnet-<date>-transcript.txt)
 #   EXPLORER              default https://explorer.testnet.lez.logos.co
+# The deployer wallet's config must wait long enough for a block (testnet gaps reach 13 min), e.g.
+# seq_poll_timeout "60s", seq_tx_poll_max_blocks 30, seq_poll_max_retries 30; the defaults give up after ~1 min.
 # RISC0_DEV_MODE must be unset on a remote network (the private claim needs a real proof).
 # Expected wall time on the testnet: about 1-1.5 h (about 25 txs at ~60 s blocks with 6-13 min gaps,
 # a few minutes of proving, the 60 s vesting wait). Locally: a few minutes.

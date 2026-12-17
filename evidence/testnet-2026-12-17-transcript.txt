@@ -1,0 +1,116 @@
+# lez-vesting testnet demo  2026-12-17T16:25:17Z
+sequencer: https://testnet.lez.logos.co  explorer: https://explorer.testnet.lez.logos.co  token program: FWX7CEBW3fkYDYgrJUVvuhDgEP1XEk7QmnVkAjAbaK2Y
+
+## creator account  [2026-12-17T16:25:17Z]
+$ vwho <CREATOR_KEY>
+account 2135Ka8nKACNJPGd3HFbaRBrVKDaUhnXLPBi37NVDHEg
+initial-key 001b741f74a5f4efed85439f544c4b8f693d97d5d40cebc08d9476ee86abb9416c
+
+## beneficiary account  [2026-12-17T16:25:17Z]
+$ vwho <BEN_KEY>
+account EG5wUYStuhHR5pHqmrwY5AUqgLbMfi65uQPqpEo64Rwn
+initial-key 00bd1b349f7b10e5e830348350e1ff523ff1419df32fdd8a2e8be41de769bd96af
+
+## fund creator  [2026-12-17T16:25:18Z]
+$ /Users/blak/.lez-testnet-041/wallet auth-transfer send --from Public/Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E --to-initial-key 001b741f74a5f4efed85439f544c4b8f693d97d5d40cebc08d9476ee86abb9416c --amount 25000000
+Transaction hash is e5510a16336268229e3a7e30986e2138e317dd632638106fccfeb27d827ec662
+Transaction is included in block 20763
+Transaction data is Public(PublicTransaction { message: TransactionMessage { public_context: PublicExecutionContext { actors: {Actor { account_id: 2135Ka8nKACNJPGd3HFbaRBrVKDaUhnXLPBi37NVDHEg, program_account_id: 11111111111111111111111111111111 }: None, Actor { account_id: Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E, program_account_id: 11111111111111111111111111111111 }: Signer}, authorized_accounts: {Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E}, promotions: {}, private_signers: {} }, execution: PublicExecution { root: RootCall { to: Actor { account_id: Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E, program_account_id: 11111111111111111111111111111111 }, message: [0, 14, 222, 8, 85, 138, 231, 200, 255, 204, 159, 79, 10, 254, 187, 32, 152, 64, 130, 90, 74, 210, 31, 67, 5, 36, 248, 54, 109, 143, 81, 58, 153, 64, 120, 125, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }, nonces: {Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E: Nonce(2)}, fee: Some(FeeDeclaration { payer: Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E, gas_limit: 0, tip: 0, max_fee: 7644 }), admission_evidence: [Key(SigningKeyState { key_type: Schnorr, key_commitment: [27, 116, 31, 116, 165, 244, 239, 237, 133, 67, 159, 84, 76, 75, 143, 105, 61, 151, 213, 212, 12, 235, 192, 141, 148, 118, 238, 134, 171, 185, 65, 108] })] }, witness_set: WitnessSet { entries: [WitnessEntry { auth_data: [75, 107, 167, 196, 151, 101, 200, 235, 160, 184, 152, 88, 176, 188, 12, 64, 153, 91, 238, 137, 181, 26, 134, 248, 169, 61, 6, 167, 178, 4, 59, 149, 68, 197, 80, 155, 177, 161, 45, 230, 121, 243, 138, 12, 113, 165, 24, 193, 215, 76, 118, 214, 51, 193, 27, 221, 138, 4, 238, 237, 248, 25, 24, 213, 116, 227, 49, 241, 234, 171, 196, 56, 125, 183, 23, 97, 191, 191, 36, 18, 168, 8, 28, 160, 154, 215, 11, 187, 231, 20, 115, 216, 159, 39, 120, 25], next: SigningKeyState { key_type: Schnorr, key_commitment: [117, 93, 73, 14, 85, 4, 206, 30, 214, 211, 147, 171, 209, 115, 222, 136, 63, 246, 206, 125, 176, 173, 121, 255, 250, 168, 55, 119, 50, 10, 177, 71] } }] } })
+  explorer: https://explorer.testnet.lez.logos.co/transaction/e5510a16336268229e3a7e30986e2138e317dd632638106fccfeb27d827ec662
+
+## fund beneficiary  [2026-12-17T16:26:27Z]
+$ /Users/blak/.lez-testnet-041/wallet auth-transfer send --from Public/Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E --to-initial-key 00bd1b349f7b10e5e830348350e1ff523ff1419df32fdd8a2e8be41de769bd96af --amount 25000000
+Transaction hash is ca51756e764f4c108d36bc111fe170cde54548c93d102512db0f21a2a89d663c
+Transaction is included in block 20764
+Transaction data is Public(PublicTransaction { message: TransactionMessage { public_context: PublicExecutionContext { actors: {Actor { account_id: Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E, program_account_id: 11111111111111111111111111111111 }: Signer, Actor { account_id: EG5wUYStuhHR5pHqmrwY5AUqgLbMfi65uQPqpEo64Rwn, program_account_id: 11111111111111111111111111111111 }: None}, authorized_accounts: {Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E}, promotions: {}, private_signers: {} }, execution: PublicExecution { root: RootCall { to: Actor { account_id: Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E, program_account_id: 11111111111111111111111111111111 }, message: [0, 197, 5, 58, 27, 2, 38, 246, 144, 119, 12, 84, 185, 70, 255, 23, 243, 110, 218, 3, 207, 164, 186, 199, 41, 16, 199, 233, 77, 150, 188, 161, 17, 64, 120, 125, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] } }, nonces: {Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E: Nonce(3)}, fee: Some(FeeDeclaration { payer: Cr3qig4NJ4VT2uVEEJTwykBBWCA1bzX2bvmhbDmVJK9E, gas_limit: 0, tip: 0, max_fee: 7644 }), admission_evidence: [Key(SigningKeyState { key_type: Schnorr, key_commitment: [189, 27, 52, 159, 123, 16, 229, 232, 48, 52, 131, 80, 225, 255, 82, 63, 241, 65, 157, 243, 47, 221, 138, 46, 139, 228, 29, 231, 105, 189, 150, 175] })] }, witness_set: WitnessSet { entries: [WitnessEntry { auth_data: [31, 97, 8, 133, 186, 124, 99, 250, 206, 255, 41, 248, 10, 161, 86, 12, 217, 153, 113, 104, 57, 181, 116, 25, 143, 157, 67, 184, 173, 19, 226, 155, 224, 148, 97, 148, 25, 23, 165, 29, 234, 216, 150, 119, 93, 225, 238, 177, 253, 238, 229, 21, 127, 190, 139, 77, 78, 182, 113, 54, 68, 34, 156, 89, 231, 119, 154, 150, 218, 141, 234, 47, 23, 114, 202, 141, 4, 220, 126, 125, 98, 182, 210, 18, 35, 126, 154, 13, 118, 249, 157, 58, 142, 219, 204, 108], next: SigningKeyState { key_type: Schnorr, key_commitment: [125, 58, 219, 19, 238, 246, 17, 23, 202, 49, 175, 83, 121, 14, 65, 31, 131, 137, 89, 131, 92, 147, 6, 212, 121, 99, 7, 58, 180, 48, 126, 34] } }] } })
+  explorer: https://explorer.testnet.lez.logos.co/transaction/ca51756e764f4c108d36bc111fe170cde54548c93d102512db0f21a2a89d663c
+
+## deploy vesting  [2026-12-17T16:27:36Z]
+$ vest <CREATOR_KEY> deploy
+Transaction hash is 329e323bfcc0ae372e250612a315c4863420ca9fe3523c0c286eda0512273b16
+Transaction is included in block 20765
+Transaction hash is fbafd9b5339f534b929986ba1a55c16f1c6f7c255b740cf76b696166c73ef8f4
+Transaction is included in block 20766
+Transaction hash is 837e86fa33c9fb7aed02b58401f07c894f7be3b441f329bb1746ce6d5ffc8ecb
+Transaction is included in block 20767
+Transaction hash is 8e315e1f31010a15c20fc192f3319228140175a187abf76546114f324845ae0f
+Transaction is included in block 20768
+program CqqBjcBi8RaqZ6pCL7NXxPhmoRbGWx242cUwCZFtqfXn
+  explorer: https://explorer.testnet.lez.logos.co/transaction/329e323bfcc0ae372e250612a315c4863420ca9fe3523c0c286eda0512273b16
+  explorer: https://explorer.testnet.lez.logos.co/transaction/fbafd9b5339f534b929986ba1a55c16f1c6f7c255b740cf76b696166c73ef8f4
+  explorer: https://explorer.testnet.lez.logos.co/transaction/837e86fa33c9fb7aed02b58401f07c894f7be3b441f329bb1746ce6d5ffc8ecb
+  explorer: https://explorer.testnet.lez.logos.co/transaction/8e315e1f31010a15c20fc192f3319228140175a187abf76546114f324845ae0f
+
+## create native schedule  [2026-12-17T16:30:54Z]
+$ vest <CREATOR_KEY> create --beneficiary EG5wUYStuhHR5pHqmrwY5AUqgLbMfi65uQPqpEo64Rwn --total 6000000 --start +60s --end +1h --salt 1
+create: tx 7f0f81437070b86003f03d46633e93250fd2e8ed581abb8d39d56919ba9cfe75 block 20769 (ts 1797525101967) success=true gas_exec=40200 gas_stor=791 fee_base=327928 tip=0 refund=80400
+schedule HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj
+  explorer: https://explorer.testnet.lez.logos.co/transaction/7f0f81437070b86003f03d46633e93250fd2e8ed581abb8d39d56919ba9cfe75  block: https://explorer.testnet.lez.logos.co/block/20769
+
+## token new definition  [2026-12-17T16:31:43Z]
+$ vest <CREATOR_KEY> token new --name DEMO --supply 1000000
+token new: tx bd8097ef52d5b7265bd8f359a228535ebe270f5693576bf9af8d007ed7cfe2c3 block 20769 (ts 1797525155254) success=true gas_exec=32458 gas_stor=809 fee_base=266136 tip=0 refund=64920
+definition DqGtVbAQNyvZzH5jMk64d3WNFonv93bJfpAJSL4aqHiR (supply held by 2135Ka8nKACNJPGd3HFbaRBrVKDaUhnXLPBi37NVDHEg)
+  explorer: https://explorer.testnet.lez.logos.co/transaction/bd8097ef52d5b7265bd8f359a228535ebe270f5693576bf9af8d007ed7cfe2c3  block: https://explorer.testnet.lez.logos.co/block/20769
+
+## token init-holding (beneficiary)  [2026-12-17T16:35:01Z]
+$ vest <BEN_KEY> token init-holding --definition DqGtVbAQNyvZzH5jMk64d3WNFonv93bJfpAJSL4aqHiR
+token init-holding: tx 9c7a0520773d3ee9e2250adde8114accc93b53bf9fb2b6633a6edf901beae91a block 20772 (ts 1797525335249) success=true gas_exec=41340 gas_stor=571 fee_base=335288 tip=0 refund=82680
+  explorer: https://explorer.testnet.lez.logos.co/transaction/9c7a0520773d3ee9e2250adde8114accc93b53bf9fb2b6633a6edf901beae91a  block: https://explorer.testnet.lez.logos.co/block/20772
+
+## create token schedule  [2026-12-17T16:36:10Z]
+$ vest <CREATOR_KEY> create --beneficiary EG5wUYStuhHR5pHqmrwY5AUqgLbMfi65uQPqpEo64Rwn --total 600000 --start +60s --end +1h --salt 2 --token-program FWX7CEBW3fkYDYgrJUVvuhDgEP1XEk7QmnVkAjAbaK2Y --token-definition DqGtVbAQNyvZzH5jMk64d3WNFonv93bJfpAJSL4aqHiR
+create: tx be32ada59c20ca7624baf80cf63e21c8e2ed4387dafc5c2affbcf0d50f89294b block 20773 (ts 1797525395257) success=true gas_exec=116879 gas_stor=920 fee_base=942392 tip=0 refund=233760
+schedule 3d4WyGanzVLB3gHytLVVdwhAGZwDvFevGKTHv6gA9ioZ
+  explorer: https://explorer.testnet.lez.logos.co/transaction/be32ada59c20ca7624baf80cf63e21c8e2ed4387dafc5c2affbcf0d50f89294b  block: https://explorer.testnet.lez.logos.co/block/20773
+claimable: 700489
+
+## claim native  [2026-12-17T16:38:52Z]
+$ vest <BEN_KEY> claim --schedule HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj --to EG5wUYStuhHR5pHqmrwY5AUqgLbMfi65uQPqpEo64Rwn
+claim: tx 9863d894b5c46a4e2426600e1ba2a8242455e190811945d0a6dbb201b0724677 block 20776 (ts 1797525575263) success=true gas_exec=37114 gas_stor=708 fee_base=302576 tip=0 refund=74232
+  explorer: https://explorer.testnet.lez.logos.co/transaction/9863d894b5c46a4e2426600e1ba2a8242455e190811945d0a6dbb201b0724677  block: https://explorer.testnet.lez.logos.co/block/20776
+claimable: 30510
+
+## claim token  [2026-12-17T16:40:30Z]
+$ vest <BEN_KEY> claim --schedule 3d4WyGanzVLB3gHytLVVdwhAGZwDvFevGKTHv6gA9ioZ --to EG5wUYStuhHR5pHqmrwY5AUqgLbMfi65uQPqpEo64Rwn
+claim: tx 3c500f3dd684886ceb6b66a31b826a51d72085cfb5d263976a9654a14be67458 block 20778 (ts 1797525695255) success=true gas_exec=67009 gas_stor=708 fee_base=541736 tip=0 refund=134024
+  explorer: https://explorer.testnet.lez.logos.co/transaction/3c500f3dd684886ceb6b66a31b826a51d72085cfb5d263976a9654a14be67458  block: https://explorer.testnet.lez.logos.co/block/20778
+
+## token balance (beneficiary)  [2026-12-17T16:41:42Z]
+$ vest <BEN_KEY> token balance --definition DqGtVbAQNyvZzH5jMk64d3WNFonv93bJfpAJSL4aqHiR
+EG5wUYStuhHR5pHqmrwY5AUqgLbMfi65uQPqpEo64Rwn: 30510 of DqGtVbAQNyvZzH5jMk64d3WNFonv93bJfpAJSL4aqHiR
+claimable: 305085
+
+## private claim (own)  [2026-12-17T16:41:48Z]
+$ env VEST_PRIVATE_KEY=<PRIV_KEY> VEST_SYNC_FROM=tip VEST_KEY=<BEN_KEY> VEST_PROGRAM=CqqBjcBi8RaqZ6pCL7NXxPhmoRbGWx242cUwCZFtqfXn target/release/vest claim --schedule HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj --private-own
+claimable at 1797525695255: 305085 (next unlock 1797525695256 (in 1 s))
+Latest block is 20778
+Latest block is 20783
+Syncing to block 20783. Blocks to sync: 5
+Synced to block 20783 in 520.42375ms
+claim (private): tx b03b91fd70d618d5bd113ffaef5b94c660516504982064fb87a498102b51a898 block 20783 (ts 1797525995258) success=true gas_exec=448858 gas_stor=235944 fee_base=5478416 tip=0 refund=78192 prove+send 271.3 s
+private balance (local wallet state): Some(305085)
+  explorer: https://explorer.testnet.lez.logos.co/transaction/b03b91fd70d618d5bd113ffaef5b94c660516504982064fb87a498102b51a898  block: https://explorer.testnet.lez.logos.co/block/20783
+
+## cancel native schedule  [2026-12-17T16:47:17Z]
+$ vest <CREATOR_KEY> cancel --schedule HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj
+cancel: tx d1ac1320faa2991c3cb5fffee459f8ef338cdfd493a3ef2f70deafb33e3ad164 block 20784 (ts 1797526055942) success=true gas_exec=36056 gas_stor=676 fee_base=293856 tip=0 refund=72112
+  explorer: https://explorer.testnet.lez.logos.co/transaction/d1ac1320faa2991c3cb5fffee459f8ef338cdfd493a3ef2f70deafb33e3ad164  block: https://explorer.testnet.lez.logos.co/block/20784
+
+## show native schedule  [2026-12-17T16:51:50Z]
+$ vest <CREATOR_KEY> show --schedule HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj
+schedule HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj
+  asset native
+  creator 2135Ka8nKACNJPGd3HFbaRBrVKDaUhnXLPBi37NVDHEg
+  beneficiary EG5wUYStuhHR5pHqmrwY5AUqgLbMfi65uQPqpEo64Rwn
+  total 4564901 claimed 1005574 refunded 1435099
+  curve linear start 1797525101966 cliff 1797525101966 end 1797528641966
+  cancelable false transferable false cancelled true
+  cancel authority 2135Ka8nKACNJPGd3HFbaRBrVKDaUhnXLPBi37NVDHEg
+  milestone authority 2135Ka8nKACNJPGd3HFbaRBrVKDaUhnXLPBi37NVDHEg
+  at 1797526295942: vested 4564901 claimable 3559327
+  next unlock none (milestones unlock on signal, or fully vested / cancelled)
+  escrow balance 3559327 (in the asset)
+
+DONE  program CqqBjcBi8RaqZ6pCL7NXxPhmoRbGWx242cUwCZFtqfXn  native HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj  token-schedule 3d4WyGanzVLB3gHytLVVdwhAGZwDvFevGKTHv6gA9ioZ  definition DqGtVbAQNyvZzH5jMk64d3WNFonv93bJfpAJSL4aqHiR
+explorer: https://explorer.testnet.lez.logos.co/account/CqqBjcBi8RaqZ6pCL7NXxPhmoRbGWx242cUwCZFtqfXn  https://explorer.testnet.lez.logos.co/account/HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj  https://explorer.testnet.lez.logos.co/account/3d4WyGanzVLB3gHytLVVdwhAGZwDvFevGKTHv6gA9ioZ

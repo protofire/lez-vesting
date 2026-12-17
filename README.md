@@ -4,13 +4,24 @@ Token vesting for the Logos Execution Zone (LEZ): cliff + linear, fully linear a
 
 ## Status
 
-- Built against LEZ `v0.4.1`. Runs on the LEZ executor and on a local standalone LEZ sequencer. Not deployed on a public testnet. Not audited.
+- Built against LEZ `v0.4.1`. Runs on the LEZ executor, on a local standalone LEZ sequencer and on the public Logos testnet (deployed 2026-12-17, full lifecycle with a real-proof private claim, see "Public testnet" below). Not audited.
 - A schedule escrows the native LEZ token or a fungible token of the `logos-blockchain/lez-programs` token program (its actor-model port from the unreleased branch `refactor/lez-v0.4.x`, vendored under `vendor/lez-programs-token`). The creator picks the token program; nothing restricts that choice yet ([docs/DESIGN.md](docs/DESIGN.md), "Escrow and LP-0013").
 - Claims to a private account work in two variants, on the executor (also with real proofs) and on a standalone sequencer with fees (dev-mode proofs, and one run with real proofs). Token schedules cannot be claimed privately yet.
 - The mini-app in `miniapp/` runs on a mock backend. It has not been loaded in Basecamp.
-- CI (`.github/workflows/ci.yml`) is written. Its first run is the first push of this repository.
+- CI (`.github/workflows/ci.yml`) runs on every push.
 
 Design, event schema, error codes and measurements: [docs/DESIGN.md](docs/DESIGN.md).
+
+## Public testnet
+
+Deployed on 2026-12-17 to https://testnet.lez.logos.co by `scripts/testnet-demo.sh` (vesting ImageID `23005e8c…d604`, Docker build, as in DESIGN.md; token program: Logos's `FWX7CEBW3fkYDYgrJUVvuhDgEP1XEk7QmnVkAjAbaK2Y`). The run funded two fresh keys, deployed the program, created a native and a token schedule, claimed both, made a private claim with a real proof (prove + send 271 s), and cancelled the native schedule. Wall time 27 min. Transcript: [evidence/testnet-2026-12-17-transcript.txt](evidence/testnet-2026-12-17-transcript.txt).
+
+| | id | explorer |
+|---|---|---|
+| vesting program | `CqqBjcBi8RaqZ6pCL7NXxPhmoRbGWx242cUwCZFtqfXn` | [account](https://explorer.testnet.lez.logos.co/account/CqqBjcBi8RaqZ6pCL7NXxPhmoRbGWx242cUwCZFtqfXn) |
+| native schedule (cancelled) | `HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj` | [account](https://explorer.testnet.lez.logos.co/account/HfvrVteF7hVMCo5k5Jy3xxdMnLRm4XDusuSgtinPWDfj) |
+| token schedule | `3d4WyGanzVLB3gHytLVVdwhAGZwDvFevGKTHv6gA9ioZ` | [account](https://explorer.testnet.lez.logos.co/account/3d4WyGanzVLB3gHytLVVdwhAGZwDvFevGKTHv6gA9ioZ) |
+| private claim tx | `b03b91fd…a898` | [tx](https://explorer.testnet.lez.logos.co/transaction/b03b91fd70d618d5bd113ffaef5b94c660516504982064fb87a498102b51a898) |
 
 ## Layout
 
