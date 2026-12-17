@@ -16,7 +16,7 @@
 #                         'vest token deploy'                                                required
 #   VEST_SEQUENCER        RPC url                          (default https://testnet.lez.logos.co)
 #   VEST_BIN, WALLET_BIN  binaries      (default target/release/vest, 'wallet' from PATH)
-#   DEMO_FUND             native units sent to each demo key (default 20000000000)
+#   DEMO_FUND             native units sent to each demo key (default 25000000: deploy ~2.3M, schedule principal 6M, fees and a private claim ~6M, margin)
 #   EVIDENCE_OUT          transcript path (default evidence/testnet-<date>-transcript.txt)
 #   EXPLORER              default https://explorer.testnet.lez.logos.co
 # RISC0_DEV_MODE must be unset on a remote network (the private claim needs a real proof).
@@ -30,7 +30,7 @@ export LEE_WALLET_HOME_DIR LEE_WALLET_PASSWORD
 export VEST_SEQUENCER="${VEST_SEQUENCER:-https://testnet.lez.logos.co}"
 VEST_BIN="${VEST_BIN:-target/release/vest}"
 WALLET_BIN="${WALLET_BIN:-wallet}"
-DEMO_FUND="${DEMO_FUND:-20000000000}"
+DEMO_FUND="${DEMO_FUND:-25000000}"
 EXPLORER="${EXPLORER:-https://explorer.testnet.lez.logos.co}"
 OUT="${EVIDENCE_OUT:-evidence/testnet-$(date +%F)-transcript.txt}"
 case "$VEST_SEQUENCER" in
