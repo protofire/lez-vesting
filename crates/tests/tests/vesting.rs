@@ -7,9 +7,9 @@ const FUNDS: u128 = 1_000_000;
 
 struct Fx {
     chain: Chain,
-    creator: lee::PrivateKey,
-    ben: lee::PrivateKey,
-    other: lee::PrivateKey,
+    creator: lee::signature::PublicAccountSecret,
+    ben: lee::signature::PublicAccountSecret,
+    other: lee::signature::PublicAccountSecret,
 }
 
 fn fx() -> Fx {
@@ -457,15 +457,16 @@ fn messages_that_skip_the_seat_are_refused() {
     direct.to = lee::Actor::new(id, prog);
     let tx = {
         let signer = account(&fx.other);
-        let nonces = [(signer, fx.chain.state.get_account_by_id(signer).nonce)].into();
+        let nonces: std::collections::BTreeMap<_, _> =
+            [(signer, fx.chain.state.get_account_by_id(signer).nonce)].into();
         let m = lee::public_transaction::Message::try_new(
             direct.to,
-            direct.actors.clone(),
+            vesting_tests::authorities(direct.actors.iter().copied(), &nonces),
             nonces,
             &direct.msg,
         )
         .unwrap();
-        let w = lee::public_transaction::WitnessSet::for_message(&m, &[&fx.other]);
+        let w = fx.chain.witness(&m, &[&fx.other]);
         lee::PublicTransaction::new(m, w)
     };
     assert_eq!(

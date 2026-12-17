@@ -14,8 +14,8 @@ methods = { path = "../methods" }
 lez-client = { path = "../lez-client" }
 vesting-sdk = { path = "../sdk" }
 token_core = { path = "../../vendor/lez-programs-token/core" }
-lee = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "6aaabe526b5cd4558d8f0506a97dd1b9f456933c" }
-lee_core = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "6aaabe526b5cd4558d8f0506a97dd1b9f456933c" }
+lee = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "347821138182b9daf09b5a8472ef003d959f51b2" }
+lee_core = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "347821138182b9daf09b5a8472ef003d959f51b2" }
 anyhow = "1"
 borsh = "1"
 hex = "0.4"

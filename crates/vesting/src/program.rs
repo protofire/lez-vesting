@@ -34,7 +34,7 @@ pub fn handle(input: &ReceiveInput) -> Response {
 }
 
 fn seat(input: &ReceiveInput, me: AccountId, signer: AccountId, msg: Msg) -> Response {
-    if !input.is_authorized {
+    if !input.is_authorized() {
         fail(Error::Unauthorized);
     }
     match msg {
@@ -61,13 +61,16 @@ fn create(me: AccountId, signer: AccountId, items: Vec<Params>) -> Response {
         let id = AccountId::for_public_pda(&me, &PdaSeed::new(seed));
         // funding first: if the creator cannot pay, the whole transaction fails
         let r = match p.asset {
-            Asset::Native => r.send(SyncMessage::new(
-                Actor::native_balance(signer),
-                &Native::Transfer {
-                    to: id,
-                    amount: p.total,
-                },
-            )),
+            Asset::Native => r.send(
+                SyncMessage::new(
+                    Actor::native_balance(signer),
+                    &Native::Transfer {
+                        to: id,
+                        amount: p.total,
+                    },
+                )
+                .with_grants([Actor::native_balance(signer)]),
+            ),
             // the escrow holding must exist before the token program credits it
             Asset::Token {
                 program,
@@ -80,13 +83,16 @@ fn create(me: AccountId, signer: AccountId, items: Vec<Params>) -> Response {
                     )
                     .with_pda_seeds([PdaSeed::new(seed)]),
                 )
-                .send(SyncMessage::new(
-                    Actor::new(signer, program),
-                    &TokenMsg::Transfer {
-                        to: id,
-                        amount: p.total,
-                    },
-                )),
+                .send(
+                    SyncMessage::new(
+                        Actor::new(signer, program),
+                        &TokenMsg::Transfer {
+                            to: id,
+                            amount: p.total,
+                        },
+                    )
+                    .with_grants([Actor::new(signer, program)]),
+                ),
         };
         r.send(
             SyncMessage::new(Actor::new(id, me), &Msg::Init(p))

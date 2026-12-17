@@ -1,6 +1,6 @@
 # Design
 
-Status: prototype on LEZ `6aaabe5` (v0.4.0-rc3 plus the risc0 3.1.0 bump). Not audited. Not deployed on a public testnet.
+Status: prototype on LEZ `v0.4.1`. Not audited. Not deployed on a public testnet.
 
 ## Accounts
 
@@ -15,7 +15,7 @@ Two claims on different schedules touch disjoint accounts (`claims_on_independen
 
 The RFP text names LP-0013 (token transfer authorities) as a hard dependency. The prototype does not use it.
 
-What works today, on `6aaabe5`:
+What works today, on `v0.4.1`:
 
 - The asset is chosen per schedule (`Params.asset`, stored in `Schedule.asset`): `Native` (the native LEZ token) or `Token { program, definition }`, a fungible token of the `logos-blockchain/lez-programs` token program (actor-model port, branch `refactor/lez-v0.4.x`, vendored for tests under `vendor/lez-programs-token`).
 - `Create` moves `total` from the creator's native balance to the schedule account in the same transaction that writes the schedule. The creator's signature on the transaction authorizes the debit. If the creator cannot pay for every item, the whole transaction fails (`create_fails_whole_when_the_creator_cannot_fund_it`).
@@ -34,7 +34,7 @@ So a client must show the token program and definition, and a user should accept
 
 What is not in the prototype:
 
-- Private claims of token schedules. `6aaabe5` ships no general token program; the token program used here is from an unreleased branch.
+- Private claims of token schedules. `v0.4.1` ships no general token program; the token program used here is from an unreleased branch.
 
 ## Time
 
@@ -160,7 +160,7 @@ The public part of a private claim costs the same as a public claim (30,742 cycl
 
 ### On a sequencer
 
-From the transaction receipts of `vest e2e --local` (standalone LEZ sequencer at `6aaabe5`, dev-mode proofs, log in `evidence/e2e-local.log`). This is not a public testnet.
+From the transaction receipts of `vest e2e --local` (standalone LEZ sequencer at `v0.4.1`, dev-mode proofs, log in `evidence/e2e-local.log`). This is not a public testnet.
 
 | Operation | gas_exec | gas_stor | fee_base |
 |---|---|---|---|
@@ -192,4 +192,4 @@ A private claim costs about 22 times a public one: the sequencer verifies a proo
 
 | Guest | ImageID |
 |---|---|
-| vesting | `67ffcc5e12fc73da8a8a7610fcdc1e3c9f6e3d1e402581d7d803fbedbf9db627` |
+| vesting | `4fbfd716bb6e8a09ceadbe8f06b99832cc4e4240c5b4807a8092f4ec7472bf70` |

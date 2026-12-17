@@ -4,7 +4,7 @@ Token vesting for the Logos Execution Zone (LEZ): cliff + linear, fully linear a
 
 ## Status
 
-- Built against LEZ `6aaabe5` (v0.4.0-rc3 plus the risc0 3.1.0 bump). Runs on the LEZ executor and on a local standalone LEZ sequencer. Not deployed on a public testnet. Not audited.
+- Built against LEZ `v0.4.1`. Runs on the LEZ executor and on a local standalone LEZ sequencer. Not deployed on a public testnet. Not audited.
 - A schedule escrows the native LEZ token or a fungible token of the `logos-blockchain/lez-programs` token program (its actor-model port from the unreleased branch `refactor/lez-v0.4.x`, vendored under `vendor/lez-programs-token`). The creator picks the token program; nothing restricts that choice yet ([docs/DESIGN.md](docs/DESIGN.md), "Escrow and LP-0013").
 - Claims to a private account work in two variants, on the executor (also with real proofs) and on a standalone sequencer with fees (dev-mode proofs, and one run with real proofs). Token schedules cannot be claimed privately yet.
 - The mini-app in `miniapp/` runs on a mock backend. It has not been loaded in Basecamp.
@@ -37,9 +37,8 @@ The sequencer runs need a LEZ checkout with the standalone sequencer built:
 
 ```
 git init lez
-git -C lez fetch --depth 1 https://github.com/logos-blockchain/logos-execution-zone 6aaabe526b5cd4558d8f0506a97dd1b9f456933c
+git -C lez fetch --depth 1 https://github.com/logos-blockchain/logos-execution-zone 347821138182b9daf09b5a8472ef003d959f51b2
 git -C lez checkout --detach FETCH_HEAD
-curl -fsSL https://github.com/logos-blockchain/logos-execution-zone/commit/f55d961.patch | git -C lez apply   # upstream fix: a fresh standalone sequencer at 6aaabe5 exits with ChannelWithoutBlocks
 (cd lez && cargo build --release --features standalone -p sequencer_service)
 ```
 
@@ -84,7 +83,7 @@ Times are LEZ timestamps in milliseconds, or `+<n>s|m|h|d` from the latest block
 4. **Claim** (as the beneficiary).
    ```
    vest claim --schedule <schedule> --to <account>
-   vest claim --schedule <schedule> --to-pk <public key hex>     # a recipient account that does not exist on chain yet
+   vest claim --schedule <schedule> --to-pk <initial key state hex, 33 bytes>   # a recipient account that does not exist on chain yet
    vest claim --schedule <schedule> --to <account> --dry-run     # claimable now, fee estimate, whether the payer can cover it; sends nothing
    ```
    If nothing is claimable, the command prints the reason and the next unlock time and exits with 1.

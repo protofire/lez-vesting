@@ -1,4 +1,4 @@
-//! LEZ client for the vesting CLI, over the LEZ wallet stack at 6aaabe5 (in-memory wallet: keys
+//! LEZ client for the vesting CLI, over the LEZ wallet stack at v0.4.1 (in-memory wallet: keys
 //! are imported from the caller, never persisted). Reads account state and block time, sends
 //! signed public transactions (simulated first, so a reverting action is refused with the
 //! program's exit code before it pays a fee), deploys a guest through the program loader, and
@@ -10,8 +10,11 @@ pub use common::block::TransactionReceipt;
 use key_protocol::key_management::secret_holders::SecretSpendingKey;
 use key_protocol::key_management::KeyChain;
 use lee::privacy_preserving_transaction::circuit::ProgramCatalog;
+use lee::signature::public_account_id;
+use lee::signature::PublicAccountSecret;
 use lee::{AccountId, Actor};
 use lee_core::program::PdaSeed;
+use lee_core::signing_key::SigningKeyState;
 use program_loader_core::MAX_SEGMENT_DATA_LEN;
 use sequencer_service_rpc::RpcClient as _;
 use wallet::account::AccountIdWithPrivacy;
@@ -121,8 +124,8 @@ pub fn account_id(s: &str) -> Result<AccountId> {
         .map_err(|e| anyhow!("account id {s}: {e:?}"))
 }
 
-pub fn key_account(k: &lee::PrivateKey) -> AccountId {
-    AccountId::from(&lee::PublicKey::new_from_private_key(k))
+pub fn key_account(k: &PublicAccountSecret) -> AccountId {
+    public_account_id(k)
 }
 
 /// One public actor of a transaction, as the wallet must mention it.
@@ -137,7 +140,7 @@ pub enum Mention {
     },
     /// A public account known by its public key (not held): admission evidence, so a fresh
     /// account can receive.
-    Foreign { actor: Actor, key: lee::PublicKey },
+    Foreign { actor: Actor, key: SigningKeyState },
     /// The native balance of a private account the wallet holds, witnessed by the transaction
     /// and reachable at its alias 'opening' (a credit to the alias is applied inside the proof).
     PrivateOwned { id: AccountId, opening: [u8; 32] },
@@ -159,7 +162,8 @@ impl Mention {
                 seed: PdaSeed::new(seed),
             }
             .select_program_actor_state(actor.program_account_id),
-            Mention::Foreign { actor, key } => AccountIdentity::PublicForeign(key)
+            Mention::Foreign { actor, key } => AccountIdentity::public_foreign(key)
+                .expect("a schnorr initial key has an account id")
                 .select_program_actor_state(actor.program_account_id),
             Mention::PrivateOwned { id, opening } => {
                 let mut m = AccountIdentity::PrivateOwned(id).balance();
@@ -186,7 +190,7 @@ impl Drop for Lez {
 impl Lez {
     /// In-memory wallet on `url` holding `keys`. Its config (no secrets) lives in a temp
     /// dir removed on drop; the storage is never written.
-    pub fn open(url: &str, keys: &[lee::PrivateKey]) -> Result<Self> {
+    pub fn open(url: &str, keys: &[PublicAccountSecret]) -> Result<Self> {
         let dir = std::env::temp_dir().join(format!(
             "vest-wallet-{}-{}",
             std::process::id(),

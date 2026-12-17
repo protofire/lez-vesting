@@ -11,7 +11,7 @@ guest = ["dep:risc0-zkvm"]
 [dependencies]
 borsh = { version = "1", default-features = false, features = ["derive", "std"] }
 sha2 = { version = "0.10", default-features = false }
-lee_core = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "6aaabe526b5cd4558d8f0506a97dd1b9f456933c" }
+lee_core = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "347821138182b9daf09b5a8472ef003d959f51b2" }
 risc0-zkvm = { version = "=3.1.0", default-features = false, features = ["std"], optional = true }
 
 [dev-dependencies]

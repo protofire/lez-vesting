@@ -36,7 +36,9 @@ use lee_core::{
 use vesting::host::Call;
 use vesting::{Error, Event};
 
-use crate::{account, Chain, Fail, Receipt, VESTING_ELF};
+use crate::{account, authorities, Chain, Fail, Receipt, VESTING_ELF};
+use lee::signature::{PublicAccountSecret, Signer};
+use lee_core::signing_key::KeyType;
 
 /// Keys of a regular private account: 'ask' authorizes and nullifies, '(d, z)' seed the viewing key.
 pub struct PrivateOwner {
@@ -143,6 +145,7 @@ impl PrivateOwner {
             kind: WitnessKind::Regular(RegularKey::Authorized(self.ask)),
             nullifier,
             address_openings: openings.into_iter().collect(),
+            signer_programs: BTreeSet::new(),
         }
     }
 }
@@ -216,7 +219,7 @@ impl Chain {
     /// variant, where the credit runs at once inside the witnessed private account.
     pub fn prove_claim(
         &self,
-        signer: &lee::PrivateKey,
+        signer: &PublicAccountSecret,
         call: &Call,
         recoveries: Vec<RecipientEncryption>,
         witnesses: Vec<PrivateWitness>,
@@ -227,6 +230,7 @@ impl Chain {
             id, call.to.account_id,
             "a call is signed by its seat's account"
         );
+        let nonces = BTreeMap::from([(id, self.state.get_account_by_id(id).nonce)]);
         let simulation = Simulation {
             public_actor_states: call
                 .actors
@@ -251,7 +255,10 @@ impl Chain {
             }),
             claims: vec![],
             fee: None,
-            public_context: PublicExecutionContext::new(call.actors.iter().copied(), [id]),
+            public_context: PublicExecutionContext::new(
+                authorities(call.actors.iter().copied(), &nonces),
+                [id],
+            ),
             private_witnesses: witnesses,
             dummy_inputs: vec![],
             ciphertext_padding: None,
@@ -270,9 +277,15 @@ impl Chain {
             |_, _| promote,
             no_private_async,
         )?;
-        let nonces = BTreeMap::from([(id, self.state.get_account_by_id(id).nonce)]);
         let message = PpMessage::from_circuit_output(nonces, output);
-        let witness_set = PpWitnessSet::for_message(&message, proof, &[signer]);
+        let nonce = self.state.get_account_by_id(id).nonce;
+        let signers = [Signer::new(
+            signer,
+            nonce,
+            KeyType::Schnorr,
+            KeyType::Schnorr,
+        )];
+        let witness_set = PpWitnessSet::sign(&message, proof, &self.state.zone(), &signers);
         Ok(PrivacyPreservingTransaction::new(message, witness_set))
     }
 
@@ -354,7 +367,7 @@ impl Chain {
             no_private_async,
         )?;
         let message = PpMessage::from_circuit_output(BTreeMap::new(), output);
-        let witness_set = PpWitnessSet::for_message(&message, proof, &[]);
+        let witness_set = PpWitnessSet::sign(&message, proof, &self.state.zone(), &[]);
         Ok(PrivacyPreservingTransaction::new(message, witness_set))
     }
 

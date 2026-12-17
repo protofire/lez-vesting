@@ -12,9 +12,9 @@ const SUPPLY: u128 = 1_000_000;
 
 struct Fx {
     chain: Chain,
-    creator: lee::PrivateKey,
-    ben: lee::PrivateKey,
-    other: lee::PrivateKey,
+    creator: lee::signature::PublicAccountSecret,
+    ben: lee::signature::PublicAccountSecret,
+    other: lee::signature::PublicAccountSecret,
     asset: Asset,
 }
 
@@ -28,8 +28,8 @@ fn holding(definition: AccountId, balance: u128) -> Option<TokenHolding> {
 /// A token of 'supply' defined by 'def', all of it in 'owner's holding.
 fn new_token(
     chain: &mut Chain,
-    def: &lee::PrivateKey,
-    owner: &lee::PrivateKey,
+    def: &lee::signature::PublicAccountSecret,
+    owner: &lee::signature::PublicAccountSecret,
     supply: u128,
 ) -> AccountId {
     let (tp, d, o) = (chain.token, account(def), account(owner));
@@ -49,7 +49,11 @@ fn new_token(
     d
 }
 
-fn init_holding(chain: &mut Chain, who: &lee::PrivateKey, definition: AccountId) {
+fn init_holding(
+    chain: &mut Chain,
+    who: &lee::signature::PublicAccountSecret,
+    definition: AccountId,
+) {
     let tp = chain.token;
     chain
         .call(

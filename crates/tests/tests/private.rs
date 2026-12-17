@@ -14,7 +14,7 @@ const STEP: u64 = 250_000;
 
 struct Fx {
     chain: Chain,
-    ben: lee::PrivateKey,
+    ben: lee::signature::PublicAccountSecret,
     schedule: AccountId,
     owner: PrivateOwner,
 }

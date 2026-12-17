@@ -1,5 +1,5 @@
 //! 'vest e2e --local': a fresh standalone LEZ sequencer from the checkout at VEST_LEZ_VENDOR
-//! (6aaabe5, 'sequencer_service' built), the vesting guest deployed, and the whole lifecycle with
+//! (v0.4.1, 'sequencer_service' built), the vesting guest deployed, and the whole lifecycle with
 //! assertions. Data and logs go to '$VEST_E2E_DIR/e2e-<n>' (default the system temp dir); the
 //! sequencer is the child of this process and is killed at the end.
 
@@ -8,6 +8,7 @@ use std::process::{Child, Command};
 use std::time::Duration;
 
 use anyhow::{anyhow, bail, ensure, Context, Result};
+use lee::signature::PublicAccountSecret;
 use lee::AccountId;
 use lez_client::{key_account, Lez, TxOut};
 use vesting::{host, schedule_id, Curve, Error, Params, Schedule};
@@ -57,7 +58,7 @@ fn fresh_dir() -> Result<PathBuf> {
 }
 
 fn start_sequencer(dir: &Path, port: u16, attempt: u32) -> Result<Sequencer> {
-    let vendor = std::env::var("VEST_LEZ_VENDOR").map_err(|_| anyhow!("set VEST_LEZ_VENDOR to a LEZ 6aaabe5 checkout with target/release/sequencer_service built"))?;
+    let vendor = std::env::var("VEST_LEZ_VENDOR").map_err(|_| anyhow!("set VEST_LEZ_VENDOR to a LEZ v0.4.1 checkout with target/release/sequencer_service built"))?;
     let mut c: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!(
         "{vendor}/lez/sequencer/service/networks/local.json"
     ))?)?;
@@ -96,9 +97,9 @@ fn start_sequencer(dir: &Path, port: u16, attempt: u32) -> Result<Sequencer> {
     Ok(Sequencer(child))
 }
 
-fn key(hex_or_byte: &str) -> lee::PrivateKey {
+fn key(hex_or_byte: &str) -> PublicAccountSecret {
     let b: [u8; 32] = hex::decode(hex_or_byte).unwrap().try_into().unwrap();
-    lee::PrivateKey::try_new(b).unwrap()
+    PublicAccountSecret::new(b)
 }
 
 fn step(name: &str, t: &TxOut) {
@@ -259,7 +260,7 @@ async fn lifecycle(port: u16) -> Result<()> {
             program,
             payer: Some(creator),
             // 'other' is never signed for: a fresh account, admitted by its public key when paid
-            recipients: vec![lee::PublicKey::new_from_private_key(&other)],
+            recipients: vec![lee::signature::initial_key(&other)],
         },
     };
     let sid = |salt| schedule_id(&program, &creator, salt);

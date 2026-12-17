@@ -7,7 +7,7 @@ description = "Vesting program tests on the LEZ executor (V03State, no sequencer
 [dependencies]
 vesting = { path = "../vesting" }
 methods = { path = "../methods" }
-lee = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "6aaabe526b5cd4558d8f0506a97dd1b9f456933c" }
-lee_core = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "6aaabe526b5cd4558d8f0506a97dd1b9f456933c" }
+lee = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "347821138182b9daf09b5a8472ef003d959f51b2" }
+lee_core = { git = "https://github.com/logos-blockchain/logos-execution-zone", rev = "347821138182b9daf09b5a8472ef003d959f51b2" }
 borsh = { version = "1", features = ["derive"] }
 token_core = { path = "../../vendor/lez-programs-token/core" }

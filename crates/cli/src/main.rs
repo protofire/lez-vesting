@@ -1,4 +1,4 @@
-//! `vest`: the vesting program over a live LEZ sequencer (LEZ 6aaabe5), and the local end-to-end run.
+//! `vest`: the vesting program over a live LEZ sequencer (LEZ v0.4.1), and the local end-to-end run.
 //!
 //! vest deploy
 //! vest create --beneficiary A --total N (--start T --end T [--cliff T] | --milestones a,b,..)
@@ -35,7 +35,9 @@ mod e2e;
 use anyhow::{anyhow, bail, Context, Result};
 use lee::privacy_preserving_transaction::circuit::ProgramCatalog;
 use lee::program::Program;
+use lee::signature::PublicAccountSecret;
 use lee::{AccountId, Actor};
+use lee_core::signing_key::SigningKeyState;
 use lez_client::{DryRunReport, HeldPrivate, Lez, Mention, PrivateSent, SendError, TxOut};
 use token_core::{Message as TokenMsg, TokenHolding, TokenState};
 use vesting::Asset;
@@ -71,7 +73,7 @@ pub struct Vest {
     /// Fee payer (a held key) for every tx; 'None': each signer pays its own.
     pub payer: Option<AccountId>,
     /// Public keys of recipients that may not exist on chain yet (admission evidence).
-    pub recipients: Vec<lee::PublicKey>,
+    pub recipients: Vec<SigningKeyState>,
 }
 
 impl Vest {
@@ -135,12 +137,9 @@ impl Vest {
                 None => match self
                     .recipients
                     .iter()
-                    .find(|k| AccountId::from(*k) == a.account_id)
+                    .find(|k| AccountId::for_initial_key(k) == Some(a.account_id))
                 {
-                    Some(k) => Mention::Foreign {
-                        actor: *a,
-                        key: k.clone(),
-                    },
+                    Some(k) => Mention::Foreign { actor: *a, key: *k },
                     None => Mention::Other(*a),
                 },
             })
@@ -400,14 +399,14 @@ fn env_bytes(name: &str) -> Result<[u8; 32]> {
         .map_err(|_| anyhow!("{name}: expected 32 bytes"))
 }
 
-fn env_key(name: &str) -> Result<lee::PrivateKey> {
+fn env_key(name: &str) -> Result<PublicAccountSecret> {
     let s = std::env::var(name).map_err(|_| anyhow!("set {name} to the hex secret key"))?;
     let b =
         hex::decode(s.trim().trim_start_matches("0x")).map_err(|_| anyhow!("{name}: not hex"))?;
     let b: [u8; 32] = b
         .try_into()
         .map_err(|_| anyhow!("{name}: expected 32 bytes"))?;
-    lee::PrivateKey::try_new(b).map_err(|_| anyhow!("{name}: not a valid secret key"))
+    Ok(PublicAccountSecret::new(b))
 }
 
 fn flag(args: &[String], name: &str) -> Option<String> {
@@ -581,7 +580,7 @@ async fn cli(cmd: &str, args: &[String]) -> Result<()> {
         .then(|| env_key("VEST_PAYER_KEY"))
         .transpose()?;
     let payer = payer_key.as_ref().map(lez_client::key_account);
-    let keys: Vec<lee::PrivateKey> = std::iter::once(key).chain(payer_key).collect();
+    let keys: Vec<PublicAccountSecret> = std::iter::once(key).chain(payer_key).collect();
     let mut lez = Lez::open(&url, &keys)?;
     if cmd == "token" {
         return token_cmd(&mut lez, signer, payer, args).await;
@@ -608,14 +607,14 @@ async fn cli(cmd: &str, args: &[String]) -> Result<()> {
     // '--to-pk': the recipient by public key, so a fresh account can be admitted; '--to': by id
     let to = |v: &mut Vest| -> Result<AccountId> {
         if let Some(pk) = flag(args, "--to-pk") {
-            let b: [u8; 32] = hex::decode(pk.trim_start_matches("0x"))
-                .ok()
-                .and_then(|b| b.try_into().ok())
-                .ok_or_else(|| anyhow!("--to-pk: expected 32-byte hex"))?;
-            let k = lee::PublicKey::try_new(b)
-                .map_err(|_| anyhow!("--to-pk: not a valid public key"))?;
-            v.recipients.push(k.clone());
-            return Ok(AccountId::from(&k));
+            let k: SigningKeyState = pk
+                .trim_start_matches("0x")
+                .parse()
+                .map_err(|_| anyhow!("--to-pk: expected the hex of a 33-byte initial key state"))?;
+            let id = AccountId::for_initial_key(&k)
+                .ok_or_else(|| anyhow!("--to-pk: key type not allowed as an initial key"))?;
+            v.recipients.push(k);
+            return Ok(id);
         }
         acct(&req(args, "--to")?)
     };

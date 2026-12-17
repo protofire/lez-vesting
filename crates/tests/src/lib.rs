@@ -1,15 +1,18 @@
 //! Executor harness: the vesting guest on a LEZ 'V03State', every transaction under the LEZ
 //! per-transaction action cap.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use borsh::BorshSerialize;
 use lee::error::LeeError;
 use lee::program::Program;
 use lee::public_transaction::{Message, WitnessSet};
+use lee::signature::{public_account_id, PublicAccountSecret, Signer};
 use lee::{AccountId, PublicAccountEvidence, PublicTransaction, V03State, ValidatedStateDiff};
 use lee_core::account::{Account, Actor};
+use lee_core::execution_state::Authority;
 use lee_core::program::PdaSeed;
+use lee_core::signing_key::KeyType;
 use vesting::host::Call;
 use vesting::{Error, Event, Schedule};
 
@@ -44,12 +47,29 @@ pub struct Chain {
     pub budget: u64,
 }
 
-pub fn key(b: u8) -> lee::PrivateKey {
-    lee::PrivateKey::try_new([b; 32]).unwrap()
+pub fn key(b: u8) -> PublicAccountSecret {
+    PublicAccountSecret::new([b; 32])
 }
 
-pub fn account(key: &lee::PrivateKey) -> AccountId {
-    AccountId::from(&lee::PublicKey::new_from_private_key(key))
+/// Declares each actor; a signature authorizes every actor of the signer's account.
+pub fn authorities(
+    actors: impl IntoIterator<Item = Actor>,
+    nonces: &BTreeMap<AccountId, lee_core::account::Nonce>,
+) -> Vec<(Actor, Authority)> {
+    let mut declared = BTreeMap::new();
+    for actor in actors {
+        let authority = if nonces.contains_key(&actor.account_id) {
+            Authority::Signer
+        } else {
+            Authority::None
+        };
+        declared.insert(actor, authority);
+    }
+    declared.into_iter().collect()
+}
+
+pub fn account(key: &PublicAccountSecret) -> AccountId {
+    public_account_id(key)
 }
 
 impl Chain {
@@ -100,12 +120,12 @@ impl Chain {
     /// Any message to any actor, signed by every key in 'signers'.
     pub fn call<M: BorshSerialize>(
         &mut self,
-        signers: &[&lee::PrivateKey],
+        signers: &[&PublicAccountSecret],
         to: Actor,
         actors: &[Actor],
         msg: &M,
     ) -> Result<Receipt, Fail> {
-        let nonces = signers
+        let nonces: BTreeMap<_, _> = signers
             .iter()
             .map(|k| {
                 let id = account(k);
@@ -114,28 +134,38 @@ impl Chain {
             .collect();
         let m = Message::try_new(
             to,
-            std::iter::once(to)
-                .chain(actors.iter().copied())
-                .collect::<BTreeSet<_>>(),
+            authorities(std::iter::once(to).chain(actors.iter().copied()), &nonces),
             nonces,
             msg,
         )
         .unwrap();
-        let w = WitnessSet::for_message(&m, signers);
+        let w = self.witness(&m, signers);
         self.apply(&PublicTransaction::new(m, w))
     }
 
+    /// 'signers' sign 'm' at their current nonces, bound to this chain's zone.
+    pub fn witness(&self, m: &Message, signers: &[&PublicAccountSecret]) -> WitnessSet {
+        let signers: Vec<Signer> = signers
+            .iter()
+            .map(|k| {
+                let nonce = self.state.get_account_by_id(account(k)).nonce;
+                Signer::new(k, nonce, KeyType::Schnorr, KeyType::Schnorr)
+            })
+            .collect();
+        WitnessSet::sign(m, &self.state.zone(), &signers)
+    }
+
     /// The signed public transaction of 'call'.
-    pub fn tx(&self, signer: &lee::PrivateKey, call: &Call) -> PublicTransaction {
+    pub fn tx(&self, signer: &PublicAccountSecret, call: &Call) -> PublicTransaction {
         let id = account(signer);
         assert_eq!(
             id, call.to.account_id,
             "a call is signed by its seat's account"
         );
-        let nonces = [(id, self.state.get_account_by_id(id).nonce)].into();
+        let nonces: BTreeMap<_, _> = [(id, self.state.get_account_by_id(id).nonce)].into();
         let mut m = Message::try_new(
             call.to,
-            call.actors.iter().copied().collect::<BTreeSet<_>>(),
+            authorities(call.actors.iter().copied(), &nonces),
             nonces,
             &call.msg,
         )
@@ -148,13 +178,13 @@ impl Chain {
                 seed: PdaSeed::new(*seed),
             })
             .collect();
-        let w = WitnessSet::for_message(&m, &[signer]);
+        let w = self.witness(&m, &[signer]);
         PublicTransaction::new(m, w)
     }
 
     /// Runs 'call' signed by 'signer' in the next block at 'self.now'. A failed transaction
     /// leaves the state untouched.
-    pub fn send(&mut self, signer: &lee::PrivateKey, call: &Call) -> Result<Receipt, Fail> {
+    pub fn send(&mut self, signer: &PublicAccountSecret, call: &Call) -> Result<Receipt, Fail> {
         let tx = self.tx(signer, call);
         self.apply(&tx)
     }

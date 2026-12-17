@@ -17,7 +17,7 @@ env:
   CARGO_TERM_COLOR: always
   RISC0_DEV_MODE: "1" # executor only, no proofs
   CARGO_INCREMENTAL: "0"
-  LEZ_REV: 6aaabe526b5cd4558d8f0506a97dd1b9f456933c # the LEZ commit every crate pins
+  LEZ_REV: 347821138182b9daf09b5a8472ef003d959f51b2 # the LEZ commit every crate pins
 
 jobs:
   test:
@@ -106,7 +106,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: lez-vendor
-          key: lez-vendor-${{ runner.os }}-${{ env.LEZ_REV }}-f55d961
+          key: lez-vendor-${{ runner.os }}-${{ env.LEZ_REV }}
 
       - name: Build LEZ standalone sequencer at the pinned commit
         if: steps.lez.outputs.cache-hit != 'true'
@@ -114,8 +114,6 @@ jobs:
           git init lez-src
           git -C lez-src fetch --depth 1 https://github.com/logos-blockchain/logos-execution-zone "$LEZ_REV"
           git -C lez-src checkout --detach FETCH_HEAD
-          # upstream f55d961 (standalone mock): a fresh standalone sequencer at 6aaabe5 exits with ChannelWithoutBlocks
-          curl -fsSL https://github.com/logos-blockchain/logos-execution-zone/commit/f55d961.patch | git -C lez-src apply
           (cd lez-src && cargo build --release --features standalone -p sequencer_service)
           mkdir -p lez-vendor/target/release lez-vendor/lez/sequencer/service/networks
           cp lez-src/target/release/sequencer_service lez-vendor/target/release/
