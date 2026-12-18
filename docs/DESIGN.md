@@ -1,6 +1,6 @@
 # Design
 
-Status: prototype on LEZ `v0.4.1`. Not audited. Not deployed on a public testnet.
+Status: prototype on LEZ `v0.4.1`. Not audited. Deployed on the public Logos testnet on 2026-12-17 (full lifecycle with a real-proof private claim; README, "Public testnet").
 
 ## Accounts
 
@@ -17,7 +17,7 @@ The RFP text names LP-0013 (token transfer authorities) as a hard dependency. Th
 
 What works today, on `v0.4.1`:
 
-- The asset is chosen per schedule (`Params.asset`, stored in `Schedule.asset`): `Native` (the native LEZ token) or `Token { program, definition }`, a fungible token of the `logos-blockchain/lez-programs` token program (actor-model port, branch `refactor/lez-v0.4.x`, vendored for tests under `vendor/lez-programs-token`).
+- The asset is chosen per schedule (`Params.asset`, stored in `Schedule.asset`): `Native` (the native LEZ token) or `Token { program, definition }`, a fungible token of the `logos-blockchain/lez-programs` token program (actor-model port, branch `lez-v0.4.x/lez-core-pin`, commit `b6a47a1`, vendored for tests under `vendor/lez-programs-token`).
 - `Create` moves `total` from the creator's native balance to the schedule account in the same transaction that writes the schedule. The creator's signature on the transaction authorizes the debit. If the creator cannot pay for every item, the whole transaction fails (`create_fails_whole_when_the_creator_cannot_fund_it`).
 - Payouts (claim, cancellation refund) use `lee_core::native_token::custody_transfer` with the schedule's PDA seed. Only this program can produce that seed for that account, so only this program moves the escrow.
 - Token escrow: the schedule account's actor under the token program. `Create` sends `InitializeHolding` to it with the schedule's PDA seed, then `Transfer { to: schedule, amount: total }` to the creator's own token actor (authorized by the creator's signature). Payouts send `Transfer` to the schedule's token actor with the PDA seed. `program.rs::payout` is the one place that picks native or token. Tests: `crates/tests/tests/token.rs`.
@@ -78,7 +78,7 @@ On a sequencer (standalone LEZ sequencer, fees charged, dev-mode proofs; `vest e
 Not done yet:
 
 - A byte scan for leaks on the sequencer path. It exists only in the executor tests.
-- Real proofs on a sequencer. Real proofs were run on the executor only.
+- Real proofs of a claim to another private account and its receipt on the public testnet. Real proofs ran on the executor, on a standalone sequencer (`vest e2e --local`, all three private steps, at 6aaabe5) and on the public testnet (2026-12-17, the claim into the beneficiary's own private account, prove + send 271 s).
 - Padding of the receiving transaction. The time between a claim and the receiving transaction can also link them.
 - Private claims of token schedules.
 - The executor tests use their own copy of the private-claim builders (`crates/tests/src/private.rs`); the CLI uses `crates/sdk`.

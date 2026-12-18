@@ -5,10 +5,10 @@ Token vesting for the Logos Execution Zone (LEZ): cliff + linear, fully linear a
 ## Status
 
 - Built against LEZ `v0.4.1`. Runs on the LEZ executor, on a local standalone LEZ sequencer and on the public Logos testnet (deployed 2026-12-17, full lifecycle with a real-proof private claim, see "Public testnet" below). Not audited.
-- A schedule escrows the native LEZ token or a fungible token of the `logos-blockchain/lez-programs` token program (its actor-model port from the unreleased branch `refactor/lez-v0.4.x`, vendored under `vendor/lez-programs-token`). The creator picks the token program; nothing restricts that choice yet ([docs/DESIGN.md](docs/DESIGN.md), "Escrow and LP-0013").
+- A schedule escrows the native LEZ token or a fungible token of the `logos-blockchain/lez-programs` token program (its actor-model port from the unreleased branch `lez-v0.4.x/lez-core-pin`, commit `b6a47a1`, vendored under `vendor/lez-programs-token`). The creator picks the token program; nothing restricts that choice yet ([docs/DESIGN.md](docs/DESIGN.md), "Escrow and LP-0013").
 - Claims to a private account work in two variants, on the executor (also with real proofs) and on a standalone sequencer with fees (dev-mode proofs, and one run with real proofs). Token schedules cannot be claimed privately yet.
 - The mini-app in `miniapp/` runs on a mock backend. It has not been loaded in Basecamp.
-- CI (`.github/workflows/ci.yml`) runs on every push.
+- CI (`.github/workflows/ci.yml`) runs on every push to any branch and on pull requests.
 
 Design, event schema, error codes and measurements: [docs/DESIGN.md](docs/DESIGN.md).
 
@@ -53,6 +53,8 @@ git -C lez checkout --detach FETCH_HEAD
 (cd lez && cargo build --release --features standalone -p sequencer_service)
 ```
 
+`scripts/testnet-demo.sh` also needs the LEZ v0.4.1 `wallet` binary from the same checkout, `(cd lez && cargo build --release -p wallet)` (pass it as `WALLET_BIN=lez/target/release/wallet` or put it on `PATH`), and a wallet home (`LEE_WALLET_HOME_DIR`) whose `wallet_config.json` points at the network and waits long enough for a block; the script header lists the poll settings.
+
 ## Tests
 
 ```
@@ -83,7 +85,7 @@ Without `RISC0_DEV_MODE` the private-claim tests produce real proofs (timings me
 
 Times are LEZ timestamps in milliseconds, or `+<n>s|m|h|d` from the latest block's timestamp.
 
-1. **Deploy.** `vest deploy` deploys the guest and prints the program address. Set `VEST_PROGRAM` to it. There is no fixed program address: the address is chosen at deployment, and no public deployment exists yet.
+1. **Deploy.** `vest deploy` deploys the guest and prints the program address. Set `VEST_PROGRAM` to it. There is no fixed program address: the address is chosen at deployment. The public testnet deployment of 2026-12-17 is listed under "Public testnet" above. `vest image-id` prints the ImageID of the guest the binary deploys.
 2. **Create a schedule** (as the creator). The schedule address is printed.
    ```
    vest create --beneficiary <account> --total 4000000 --start +0s --cliff +365d --end +1460d
@@ -94,10 +96,10 @@ Times are LEZ timestamps in milliseconds, or `+<n>s|m|h|d` from the latest block
 4. **Claim** (as the beneficiary).
    ```
    vest claim --schedule <schedule> --to <account>
-   vest claim --schedule <schedule> --to-pk <initial key state hex, 33 bytes>   # a recipient account that does not exist on chain yet
+   vest claim --schedule <schedule> --to-pk <initial key, 33 bytes hex>          # a recipient account that does not exist on chain yet
    vest claim --schedule <schedule> --to <account> --dry-run     # claimable now, fee estimate, whether the payer can cover it; sends nothing
    ```
-   If nothing is claimable, the command prints the reason and the next unlock time and exits with 1.
+   `--to-pk` takes the recipient's 33-byte initial key (hex), which the recipient prints with `vest whoami` (line `initial-key`). If nothing is claimable, the command prints the reason and the next unlock time and exits with 1.
 5. **Claim to a private account.**
    ```
    vest claim --schedule <schedule> --private-own                # into the beneficiary's own private account, one transaction
