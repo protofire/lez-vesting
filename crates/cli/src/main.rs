@@ -22,6 +22,7 @@
 //! vest create ... [--token-program P --token-definition D]   token escrow; native otherwise
 //! vest token deploy | new --name N --supply S | init-holding --definition D
 //!            | balance --definition D [--account A]      (--token-program or VEST_TOKEN_PROGRAM)
+//! vest image-id            ImageID of the vesting guest this binary deploys
 //! vest whoami               VEST_KEY's account id and initial key (hex, for --to-pk / auth-transfer)
 //! vest e2e --local
 //!
@@ -922,7 +923,7 @@ async fn token_cmd(
     Ok(())
 }
 
-const USAGE: &str = "usage: vest deploy | create | claim | cancel | make-irrevocable | signal | transfer-beneficiary | show | e2e --local  (see the crate docs for flags and env)";
+const USAGE: &str = "usage: vest image-id | deploy | create | claim | cancel | make-irrevocable | signal | transfer-beneficiary | show | e2e --local  (see the crate docs for flags and env)";
 
 #[tokio::main]
 async fn main() {
@@ -937,6 +938,14 @@ async fn main() {
             std::process::exit(2);
         }
         e2e::run().await
+    } else if cmd == "image-id" {
+        // the ImageID of the guest this binary deploys (as methods' 'image_ids' example prints it)
+        let id: Vec<u8> = methods::VESTING_ID
+            .iter()
+            .flat_map(|w| w.to_le_bytes())
+            .collect();
+        println!("vesting {}", hex::encode(id));
+        Ok(())
     } else {
         cli(&cmd, &args[1..]).await
     };

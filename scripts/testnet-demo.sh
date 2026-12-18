@@ -52,8 +52,14 @@ links() {
 die() { trap - ERR; log "FAILED at: $STEP"; exit 1; }
 STEP=start
 trap die ERR
-# the secrets are never logged: they are replaced by their names in every line written
-redact() { local t="$1" k; for k in CREATOR_KEY BEN_KEY PRIV_KEY LEE_WALLET_PASSWORD; do [ -z "${!k:-}" ] || t="${t//${!k}/<$k>}"; done; printf '%s' "$t"; }
+# the secrets are never logged: they are replaced by their names in every line written; the
+# wallet binary shows as its basename (no home path in the transcript)
+redact() {
+  local t="$1" k
+  for k in CREATOR_KEY BEN_KEY PRIV_KEY LEE_WALLET_PASSWORD; do [ -z "${!k:-}" ] || t="${t//"${!k}"/<$k>}"; done
+  t="${t//"$WALLET_BIN"/${WALLET_BIN##*/}}"
+  printf '%s' "$t"
+}
 
 # run <label> <command...>: logs the command (its env holds the secrets, never shown) and its output.
 run() {
@@ -82,7 +88,9 @@ need creator "$CREATOR"; need beneficiary "$BEN"
 run "fund creator" "$WALLET_BIN" auth-transfer send --from "$DEPLOYER_ACCOUNT" --to-initial-key "$CREATOR_IK" --amount "$DEMO_FUND"
 run "fund beneficiary" "$WALLET_BIN" auth-transfer send --from "$DEPLOYER_ACCOUNT" --to-initial-key "$BEN_IK" --amount "$DEMO_FUND"
 
-# 2. deploy vesting (immutable program-loader deploy, fee from the creator key)
+# 2. deploy vesting (immutable program-loader deploy, fee from the creator key); the ImageID of
+#    the guest this vest binary deploys goes into the transcript
+run "vesting ImageID" "$VEST_BIN" image-id
 run "deploy vesting" vest "$CREATOR_KEY" deploy
 PROGRAM="$(field program)"; need program "$PROGRAM"
 
