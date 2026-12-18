@@ -85,7 +85,7 @@ Without `RISC0_DEV_MODE` the private-claim tests produce real proofs (timings me
 
 Times are LEZ timestamps in milliseconds, or `+<n>s|m|h|d` from the latest block's timestamp.
 
-1. **Deploy.** `vest deploy` deploys the guest and prints the program address. Set `VEST_PROGRAM` to it. There is no fixed program address: the address is chosen at deployment. The public testnet deployment of 2026-12-17 is listed under "Public testnet" above. `vest image-id` prints the ImageID of the guest the binary deploys.
+1. **Deploy.** `vest deploy` deploys the guest and prints the program address. Set `VEST_PROGRAM` to it. There is no fixed program address: the address is chosen at deployment. The public testnet deployment of 2026-12-17 is listed under "Public testnet" above. `vest image-id` prints the ImageID of the guest the binary deploys; only a `RISC0_USE_DOCKER=1` build reproduces the published ImageID.
 2. **Create a schedule** (as the creator). The schedule address is printed.
    ```
    vest create --beneficiary <account> --total 4000000 --start +0s --cliff +365d --end +1460d
