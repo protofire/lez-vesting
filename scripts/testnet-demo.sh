@@ -53,11 +53,12 @@ die() { trap - ERR; log "FAILED at: $STEP"; exit 1; }
 STEP=start
 trap die ERR
 # the secrets are never logged: they are replaced by their names in every line written; the
-# wallet binary shows as its basename (no home path in the transcript)
+# wallet and vest binaries show as their basenames (no home path in the transcript)
 redact() {
   local t="$1" k
   for k in CREATOR_KEY BEN_KEY PRIV_KEY LEE_WALLET_PASSWORD; do [ -z "${!k:-}" ] || t="${t//"${!k}"/<$k>}"; done
   t="${t//"$WALLET_BIN"/${WALLET_BIN##*/}}"
+  t="${t//"$VEST_BIN"/${VEST_BIN##*/}}"
   printf '%s' "$t"
 }
 

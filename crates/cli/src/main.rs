@@ -805,9 +805,9 @@ async fn cli(cmd: &str, args: &[String]) -> Result<()> {
                 .unwrap_or_else(|| default_not_after(now, lez_client::is_local(&url)));
             match s.clone().cancel(not_after) {
                 Ok(refund) => println!(
-                    "cancel as of not_after {not_after}: refunds {refund} to {}, vested {} stays claimable (valid in blocks up to that time; --not-after to change)",
+                    "cancel as of not_after {not_after}: refunds {refund} to {}, {} more stays claimable by the beneficiary (valid in blocks up to that time; --not-after to change)",
                     s.creator,
-                    s.vested(not_after).max(s.claimed)
+                    s.vested(not_after).max(s.claimed) - s.claimed
                 ),
                 Err(e) => bail!("cancel failed: {}", Failure::Program(e)),
             }
