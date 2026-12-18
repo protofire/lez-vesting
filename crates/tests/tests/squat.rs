@@ -73,8 +73,13 @@ fn squat_native_precredit_does_not_block_create() {
             seed,
             &Native::Transfer { to: id, amount },
         );
-        println!("native pre-credit {amount}: {r:?}");
+        r.unwrap_or_else(|e| panic!("native pre-credit {amount} should land: {e:?}"));
     }
+    assert_eq!(
+        chain.balance(id),
+        1,
+        "the attacker's pre-credit sits at the schedule address"
+    );
     let p = params(account(&ben), chain.now, Asset::Native);
     chain
         .send(&creator, &host::create(prog, c, vec![p]))
@@ -125,8 +130,10 @@ fn squat_token_zero_transfer_does_not_block_create() {
         seed,
         &Token::Transfer { to: id, amount: 0 },
     );
-    println!("token 0-transfer to escrow: {r:?}");
-    assert!(r.is_err(), "a credit to an uninitialized holding must fail");
+    assert!(
+        matches!(&r, Err(Fail::Other(e)) if e.contains("recipient has no token holding")),
+        "a credit to an uninitialized holding must fail: {r:?}"
+    );
     assert_eq!(chain.holding(id), None);
     // and with InitializeHolding directly at the escrow (unauthorized PDA)
     let r = squat(
@@ -137,8 +144,10 @@ fn squat_token_zero_transfer_does_not_block_create() {
         seed,
         &Token::InitializeHolding { definition: d },
     );
-    println!("InitializeHolding at escrow by attacker: {r:?}");
-    assert!(r.is_err());
+    assert!(
+        matches!(&r, Err(Fail::Other(e)) if e.contains("holding account must authorize its initialization")),
+        "{r:?}"
+    );
     let asset = Asset::Token {
         program: tp,
         definition: d,

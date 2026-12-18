@@ -465,29 +465,44 @@ fn a_funding_transfer_the_creator_did_not_authorize_is_refused() {
     );
     let call = host::create(prog, c, vec![p]);
     let funding = lee::Actor::native_balance(c);
-    let nonces: std::collections::BTreeMap<_, _> =
-        [(c, fx.chain.state.get_account_by_id(c).nonce)].into();
-    let mut authorities = vesting_tests::authorities(call.actors.iter().copied(), &nonces);
-    for (actor, authority) in authorities.iter_mut() {
-        if *actor == funding {
-            *authority = lee_core::execution_state::Authority::None;
+    // the same tx with the creator's balance actor authorized ('strip' false) or not
+    let tx = |chain: &Chain, strip: bool| {
+        let nonces: std::collections::BTreeMap<_, _> =
+            [(c, chain.state.get_account_by_id(c).nonce)].into();
+        let mut authorities = vesting_tests::authorities(call.actors.iter().copied(), &nonces);
+        for (actor, authority) in authorities.iter_mut() {
+            if strip && *actor == funding {
+                *authority = lee_core::execution_state::Authority::None;
+            }
         }
-    }
-    let mut m =
-        lee::public_transaction::Message::try_new(call.to, authorities, nonces, &call.msg).unwrap();
-    m.admission_evidence = call
-        .new_pda_seeds
-        .iter()
-        .map(|seed| lee::PublicAccountEvidence::Pda {
-            program: prog,
-            seed: lee_core::program::PdaSeed::new(*seed),
-        })
-        .collect();
-    let w = fx.chain.witness(&m, &[&fx.creator]);
-    let tx = lee::PublicTransaction::new(m, w);
-    assert!(fx.chain.apply(&tx).is_err());
+        let mut m =
+            lee::public_transaction::Message::try_new(call.to, authorities, nonces, &call.msg)
+                .unwrap();
+        m.admission_evidence = call
+            .new_pda_seeds
+            .iter()
+            .map(|seed| lee::PublicAccountEvidence::Pda {
+                program: prog,
+                seed: lee_core::program::PdaSeed::new(*seed),
+            })
+            .collect();
+        let w = chain.witness(&m, &[&fx.creator]);
+        lee::PublicTransaction::new(m, w)
+    };
+    let r = fx.chain.apply(&tx(&fx.chain, true));
+    // the executor's generic rule violation (an unauthorized debit), not a program error code
+    assert!(
+        matches!(&r, Err(Fail::Other(e)) if e.contains("violated execution rules")),
+        "{r:?}"
+    );
     assert_eq!(fx.chain.balance(c), FUNDS);
     assert!(fx.chain.schedule(schedule_id(&prog, &c, 0)).is_none());
+    // positive twin: the identical tx with the authority applies
+    let ok = tx(&fx.chain, false);
+    fx.chain
+        .apply(&ok)
+        .expect("the same create with the creator's authority");
+    assert!(fx.chain.schedule(schedule_id(&prog, &c, 0)).is_some());
 }
 
 #[test]
