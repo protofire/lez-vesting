@@ -23,6 +23,13 @@ Deployed on 2026-12-17 to https://testnet.lez.logos.co by `scripts/testnet-demo.
 | token schedule | `3d4WyGanzVLB3gHytLVVdwhAGZwDvFevGKTHv6gA9ioZ` | [account](https://explorer.testnet.lez.logos.co/account/3d4WyGanzVLB3gHytLVVdwhAGZwDvFevGKTHv6gA9ioZ) |
 | private claim tx | `b03b91fd…a898` | [tx](https://explorer.testnet.lez.logos.co/transaction/b03b91fd70d618d5bd113ffaef5b94c660516504982064fb87a498102b51a898) |
 
+Note: as of 2026-12-18 the testnet explorer shows no blocks; the links above are where these accounts and transactions appear once it serves data. The same data is available from the sequencer RPC, for example:
+
+```
+curl -s -X POST https://testnet.lez.logos.co -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"getTransactionReceipt","params":{"tx_hash":"b03b91fd70d618d5bd113ffaef5b94c660516504982064fb87a498102b51a898"}}'
+```
+
 ## Layout
 
 - `crates/vesting`: formats and schedule math (`lib.rs`), the guest handler (`program.rs`, feature `guest`), transaction builders (`host.rs`).
