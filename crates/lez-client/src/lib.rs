@@ -378,6 +378,8 @@ impl Lez {
         &mut self,
         id: AccountId,
     ) -> Result<Vec<(TxOut, u128, std::time::Duration)>> {
+        // before the first tx: with VEST_SYNC_FROM=tip the first sync sets the start height
+        self.sync().await?;
         let pending = self.w.owned_pending_messages().await.map_err(ef)?;
         let mut out = vec![];
         for p in pending {
