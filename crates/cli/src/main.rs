@@ -29,8 +29,9 @@
 //! secret key of the signer), VEST_PAYER_KEY (hex, optional: pays the fee and co-signs; default the
 //! signer). Keys are read from the environment only, never printed or written.
 //! Times are LEZ timestamps in ms, or +<n>s|m|h|d from the latest block's timestamp. 'now' defaults
-//! to the latest block's timestamp, 'not_after' to that plus 30 min (a remote
-//! testnet has gaps of 6-13 min between blocks). VEST_SYNC_FROM=tip: private syncs start at the chain
+//! to the latest block's timestamp, 'not_after' to that plus 5 min on a remote sequencer, 2 min on
+//! a local one (the refund is what is unvested at 'not_after'; a remote block may be late, then
+//! the cancel lapses: retry or pass a later --not-after). VEST_SYNC_FROM=tip: private syncs start at the chain
 //! tip instead of block 1 (only for private accounts first used after it).
 
 mod e2e;
@@ -347,6 +348,12 @@ fn recipient_arg(npk: Option<&String>, vpk: Option<&String>) -> Result<PrivateRe
 /// A claim stated at a time after the latest block is not valid until the chain reaches it: the
 /// wallet's simulation does not see the timestamp window, so the sequencer would include it,
 /// revert it and charge its fee.
+/// Default cancel deadline: the program refunds what is unvested at 'not_after', so a long
+/// window gifts the beneficiary that much more vesting. Remote blocks are minutes apart.
+fn default_not_after(head: u64, local: bool) -> u64 {
+    head + if local { 2 } else { 5 } * 60_000
+}
+
 fn ensure_not_future(at: u64, head: u64) -> Result<()> {
     anyhow::ensure!(
         at <= head,
@@ -794,7 +801,15 @@ async fn cli(cmd: &str, args: &[String]) -> Result<()> {
             let not_after = flag(args, "--not-after")
                 .map(|t| time(&t, now))
                 .transpose()?
-                .unwrap_or(now + 30 * 60_000);
+                .unwrap_or_else(|| default_not_after(now, lez_client::is_local(&url)));
+            match s.clone().cancel(not_after) {
+                Ok(refund) => println!(
+                    "cancel as of not_after {not_after}: refunds {refund} to {}, vested {} stays claimable (valid in blocks up to that time; --not-after to change)",
+                    s.creator,
+                    s.vested(not_after).max(s.claimed)
+                ),
+                Err(e) => bail!("cancel failed: {}", Failure::Program(e)),
+            }
             host::cancel_in(s.asset, program, signer, id, s.creator, not_after)
         }
         "make-irrevocable" => host::make_irrevocable(program, signer, sched()?),
@@ -942,5 +957,11 @@ mod tests {
         assert_eq!(time("+2h", 0).unwrap(), 7_200_000);
         assert!(time("+3x", 0).is_err());
         assert!(time("soon", 0).is_err());
+    }
+
+    #[test]
+    fn cancel_defaults_to_a_short_window_after_the_latest_block() {
+        assert_eq!(default_not_after(1_000, false), 1_000 + 5 * 60_000);
+        assert_eq!(default_not_after(1_000, true), 1_000 + 2 * 60_000);
     }
 }

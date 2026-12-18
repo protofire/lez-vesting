@@ -124,6 +124,11 @@ pub fn account_id(s: &str) -> Result<AccountId> {
         .map_err(|e| anyhow!("account id {s}: {e:?}"))
 }
 
+/// A sequencer on this machine (fast blocks) rather than a remote one.
+pub fn is_local(url: &str) -> bool {
+    url.contains("127.0.0.1") || url.contains("localhost")
+}
+
 pub fn key_account(k: &PublicAccountSecret) -> AccountId {
     public_account_id(k)
 }
@@ -203,8 +208,7 @@ impl Lez {
         std::env::set_var(wallet::SUPPRESS_VERBOSE_PRINTS, "1");
         // inclusion poll: local sequencer every 1 s up to 180 s; remote (blocks ~60 s apart, gaps
         // of 6-13 min) every 10 s up to 150 blocks, ~25 min, and few retries to spare the RPC
-        let local = url.contains("127.0.0.1") || url.contains("localhost");
-        let (every, blocks, retries) = if local {
+        let (every, blocks, retries) = if is_local(url) {
             ("1s", 180, 10)
         } else {
             ("10s", 150, 2)
